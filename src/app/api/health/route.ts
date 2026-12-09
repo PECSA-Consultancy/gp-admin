@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { connectDB } from '@/lib/db';
+import { connectDB, getLastMongoError } from '@/lib/db';
 
 export async function GET() {
   try {
@@ -11,6 +11,7 @@ export async function GET() {
         {
           status: 'degraded',
           database: 'unavailable',
+          reason: getLastMongoError() || 'Connection failed',
           timestamp: new Date().toISOString(),
         },
         { status: 503 }

@@ -1,4 +1,5 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import mongoose, { Model } from 'mongoose';
 import {
@@ -37,9 +38,17 @@ import {
   SEED_FACILITIES,
 } from './seedData';
 
-// File-based DB path for zero-config offline fallback
-const DATA_DIR = path.join(process.cwd(), '.data');
+// File-based DB path for zero-config offline fallback.
+// Serverless environments (Netlify / AWS Lambda) mount /var/task read-only, so use os.tmpdir() there.
+const IS_SERVERLESS = Boolean(
+  process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.VERCEL
+);
+const DATA_DIR = IS_SERVERLESS
+  ? path.join(os.tmpdir(), 'gp-admin-data')
+  : path.join(process.cwd(), '.data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
+
+let memoryFallbackStore: LocalDBStore | null = null;
 
 interface LocalDBStore {
   websites: WebsiteData[];
@@ -59,6 +68,7 @@ interface MongooseGlobalCache {
   promise: Promise<typeof mongoose> | null;
   seeded: boolean;
   seedPromise: Promise<void> | null;
+  lastError: string | null;
 }
 
 const globalWithMongoose = globalThis as typeof globalThis & {
@@ -71,6 +81,7 @@ const mongoCache: MongooseGlobalCache =
     promise: null,
     seeded: false,
     seedPromise: null,
+    lastError: null,
   };
 
 globalWithMongoose.__gpMongooseCache = mongoCache;
@@ -163,16 +174,22 @@ async function seedMongoIfEmpty(): Promise<void> {
   return mongoCache.seedPromise;
 }
 
+export function getLastMongoError(): string | null {
+  return mongoCache.lastError;
+}
+
 /**
  * Initialize connection to MongoDB or fallback to local file store.
  */
 export async function connectDB(): Promise<boolean> {
   const mongoUri = process.env.MONGODB_URI?.trim();
   if (!mongoUri) {
+    mongoCache.lastError = 'MONGODB_URI is not configured';
     return false;
   }
 
   if (mongoCache.conn && mongoose.connection.readyState === 1) {
+    mongoCache.lastError = null;
     await seedMongoIfEmpty();
     return true;
   }
@@ -180,18 +197,21 @@ export async function connectDB(): Promise<boolean> {
   try {
     if (!mongoCache.promise) {
       mongoCache.promise = mongoose.connect(mongoUri, {
-        serverSelectionTimeoutMS: 5000,
+        serverSelectionTimeoutMS: 8000,
         bufferCommands: false,
       });
     }
 
     mongoCache.conn = await mongoCache.promise;
+    mongoCache.lastError = null;
     await seedMongoIfEmpty();
     return true;
   } catch (err: unknown) {
     mongoCache.promise = null;
     mongoCache.conn = null;
-    const message = err instanceof Error ? err.message : String(err);
+    const rawMessage = err instanceof Error ? err.message : String(err);
+    const message = rawMessage.replace(/mongodb(\+srv)?:\/\/\S+/gi, '[redacted-uri]');
+    mongoCache.lastError = message;
     console.warn(
       'MongoDB connection failed:',
       message,
@@ -201,85 +221,86 @@ export async function connectDB(): Promise<boolean> {
   }
 }
 
+function buildInitialStore(): LocalDBStore {
+  const initialSections = [
+    ...generateDefaultSections('gpgankhaira'),
+    ...generateDefaultSections('gpkatangi'),
+  ].map((sec, idx) => ({ ...sec, _id: `sec_${idx + 1}` }));
+
+  return {
+    websites: SEED_WEBSITES.map((w, idx) => ({ ...w, _id: `web_${idx + 1}` })),
+    users: SEED_USERS.map((u, idx) => ({ ...u, _id: `usr_${idx + 1}` })),
+    sections: initialSections,
+    notices: SEED_NOTICES.map((n, idx) => ({ ...n, _id: `not_${idx + 1}` })),
+    officials: SEED_OFFICIALS.map((o, idx) => ({ ...o, _id: `off_${idx + 1}` })),
+    schemes: SEED_SCHEMES.map((s, idx) => ({ ...s, _id: `sch_${idx + 1}` })),
+    services: SEED_SERVICES.map((s, idx) => ({ ...s, _id: `srv_${idx + 1}` })),
+    gallery: SEED_GALLERY.map((g, idx) => ({ ...g, _id: `gal_${idx + 1}` })),
+    facilities: SEED_FACILITIES.map((f, idx) => ({ ...f, _id: `fac_${idx + 1}` })),
+    grievances: [
+      {
+        _id: 'grv_1',
+        siteCode: 'gpgankhaira',
+        citizenName: 'Rameshwar Patil',
+        mobile: '9822334455',
+        email: 'rameshwar@gmail.com',
+        wardNumber: '2',
+        subject: 'Street light repair required in Ward 2',
+        description:
+          'Two solar street lights near the temple are flickering and need maintenance.',
+        category: 'electricity',
+        status: 'pending',
+        adminRemark: '',
+        createdAt: new Date().toISOString(),
+      },
+    ],
+  };
+}
+
 /**
  * Ensure the local JSON store exists and is seeded with defaults
  */
 function readLocalStore(): LocalDBStore {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-
-  if (!fs.existsSync(DB_FILE)) {
-    const initialSections = [
-      ...generateDefaultSections('gpgankhaira'),
-      ...generateDefaultSections('gpkatangi'),
-    ].map((sec, idx) => ({ ...sec, _id: `sec_${idx + 1}` }));
-
-    const initialStore: LocalDBStore = {
-      websites: SEED_WEBSITES.map((w, idx) => ({ ...w, _id: `web_${idx + 1}` })),
-      users: SEED_USERS.map((u, idx) => ({ ...u, _id: `usr_${idx + 1}` })),
-      sections: initialSections,
-      notices: SEED_NOTICES.map((n, idx) => ({ ...n, _id: `not_${idx + 1}` })),
-      officials: SEED_OFFICIALS.map((o, idx) => ({ ...o, _id: `off_${idx + 1}` })),
-      schemes: SEED_SCHEMES.map((s, idx) => ({ ...s, _id: `sch_${idx + 1}` })),
-      services: SEED_SERVICES.map((s, idx) => ({ ...s, _id: `srv_${idx + 1}` })),
-      gallery: SEED_GALLERY.map((g, idx) => ({ ...g, _id: `gal_${idx + 1}` })),
-      facilities: SEED_FACILITIES.map((f, idx) => ({ ...f, _id: `fac_${idx + 1}` })),
-      grievances: [
-        {
-          _id: 'grv_1',
-          siteCode: 'gpgankhaira',
-          citizenName: 'Rameshwar Patil',
-          mobile: '9822334455',
-          email: 'rameshwar@gmail.com',
-          wardNumber: '2',
-          subject: 'Street light repair required in Ward 2',
-          description:
-            'Two solar street lights near the temple are flickering and need maintenance.',
-          category: 'electricity',
-          status: 'pending',
-          adminRemark: '',
-          createdAt: new Date().toISOString(),
-        },
-      ],
-    };
-
-    fs.writeFileSync(DB_FILE, JSON.stringify(initialStore, null, 2), 'utf-8');
-    return initialStore;
+  if (memoryFallbackStore) {
+    return memoryFallbackStore;
   }
 
   try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+
+    if (!fs.existsSync(DB_FILE)) {
+      const initialStore = buildInitialStore();
+      fs.writeFileSync(DB_FILE, JSON.stringify(initialStore, null, 2), 'utf-8');
+      memoryFallbackStore = initialStore;
+      return initialStore;
+    }
+
     const raw = fs.readFileSync(DB_FILE, 'utf-8');
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw) as LocalDBStore;
+    memoryFallbackStore = parsed;
+    return parsed;
   } catch (e) {
-    console.error('Error reading DB_FILE, recreating:', e);
-    const store: LocalDBStore = {
-      websites: SEED_WEBSITES,
-      users: SEED_USERS,
-      sections: [
-        ...generateDefaultSections('gpgankhaira'),
-        ...generateDefaultSections('gpkatangi'),
-      ],
-      notices: SEED_NOTICES,
-      officials: SEED_OFFICIALS,
-      schemes: SEED_SCHEMES,
-      services: SEED_SERVICES,
-      gallery: SEED_GALLERY,
-      facilities: SEED_FACILITIES,
-      grievances: [],
-    };
-    fs.writeFileSync(DB_FILE, JSON.stringify(store, null, 2), 'utf-8');
-    return store;
+    console.warn('Local file DB read/write fallback to memory:', e);
+    const initialStore = buildInitialStore();
+    memoryFallbackStore = initialStore;
+    return initialStore;
   }
 }
 
 function writeLocalStore(store: LocalDBStore) {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  memoryFallbackStore = store;
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const tempFile = `${DB_FILE}.tmp`;
+    fs.writeFileSync(tempFile, JSON.stringify(store, null, 2), 'utf-8');
+    fs.renameSync(tempFile, DB_FILE);
+  } catch (e) {
+    console.warn('Local file DB write failed, keeping in-memory store:', e);
   }
-  const tempFile = `${DB_FILE}.tmp`;
-  fs.writeFileSync(tempFile, JSON.stringify(store, null, 2), 'utf-8');
-  fs.renameSync(tempFile, DB_FILE);
 }
 
 /* =========================================================================
