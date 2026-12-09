@@ -54,6 +54,10 @@ export default function LoginPage() {
     setPassword(pwd);
   };
 
+  const showDemoCredentials =
+    process.env.NODE_ENV !== 'production' ||
+    process.env.NEXT_PUBLIC_SHOW_DEMO_CREDENTIALS === 'true';
+
   return (
     <div className="min-h-screen bg-linear-to-br from-slate-900 via-emerald-950 to-slate-900 flex flex-col items-center justify-center p-4 sm:p-6">
       {/* Background patterns */}
@@ -146,73 +150,75 @@ export default function LoginPage() {
           </form>
 
           {/* Quick Demo Credentials for Reviewers */}
-          <div className="pt-4 border-t border-slate-100">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                1-Click Demo Credentials
-              </span>
-              <span className="text-[10px] text-emerald-600 font-medium">Click to Fill</span>
+          {showDemoCredentials && (
+            <div className="pt-4 border-t border-slate-100">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  1-Click Demo Credentials
+                </span>
+                <span className="text-[10px] text-emerald-600 font-medium">Click to Fill</span>
+              </div>
+
+              <div className="space-y-1.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => handleQuickLogin('superadmin', 'admin123')}
+                  className="w-full text-left p-2.5 rounded-lg border border-purple-200 bg-purple-50/70 hover:bg-purple-100/70 transition-colors flex items-center justify-between group"
+                >
+                  <div>
+                    <div className="flex items-center gap-1.5 font-semibold text-purple-900">
+                      <span className="w-2 h-2 rounded-full bg-purple-600"></span>
+                      Super Admin (Edits All Websites)
+                    </div>
+                    <p className="text-[11px] text-purple-700 font-mono mt-0.5">
+                      user: <strong>superadmin</strong> | pass: <strong>admin123</strong>
+                    </p>
+                  </div>
+                  <span className="text-[10px] text-purple-700 font-semibold group-hover:underline">
+                    Use &rarr;
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleQuickLogin('admin_gankhaira', 'admin123')}
+                  className="w-full text-left p-2.5 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/70 transition-colors flex items-center justify-between group"
+                >
+                  <div>
+                    <div className="flex items-center gap-1.5 font-semibold text-emerald-900">
+                      <span className="w-2 h-2 rounded-full bg-emerald-600"></span>
+                      Admin Gankhaira (gpgankhaira.in)
+                    </div>
+                    <p className="text-[11px] text-emerald-700 font-mono mt-0.5">
+                      user: <strong>admin_gankhaira</strong> | pass: <strong>admin123</strong>
+                    </p>
+                  </div>
+                  <span className="text-[10px] text-emerald-700 font-semibold group-hover:underline">
+                    Use &rarr;
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleQuickLogin('admin_katangi', 'admin123')}
+                  className="w-full text-left p-2.5 rounded-lg border border-teal-200 bg-teal-50/70 hover:bg-teal-100/70 transition-colors flex items-center justify-between group"
+                >
+                  <div>
+                    <div className="flex items-center gap-1.5 font-semibold text-teal-900">
+                      <span className="w-2 h-2 rounded-full bg-teal-600"></span>
+                      Admin Katangi (gpkatangi.in)
+                    </div>
+                    <p className="text-[11px] text-teal-700 font-mono mt-0.5">
+                      user: <strong>admin_katangi</strong> | pass: <strong>admin123</strong>
+                    </p>
+                  </div>
+                  <span className="text-[10px] text-teal-700 font-semibold group-hover:underline">
+                    Use &rarr;
+                  </span>
+                </button>
+              </div>
             </div>
-
-            <div className="space-y-1.5 text-xs">
-              <button
-                type="button"
-                onClick={() => handleQuickLogin('superadmin', 'admin123')}
-                className="w-full text-left p-2.5 rounded-lg border border-purple-200 bg-purple-50/70 hover:bg-purple-100/70 transition-colors flex items-center justify-between group"
-              >
-                <div>
-                  <div className="flex items-center gap-1.5 font-semibold text-purple-900">
-                    <span className="w-2 h-2 rounded-full bg-purple-600"></span>
-                    Super Admin (Edits All Websites)
-                  </div>
-                  <p className="text-[11px] text-purple-700 font-mono mt-0.5">
-                    user: <strong>superadmin</strong> | pass: <strong>admin123</strong>
-                  </p>
-                </div>
-                <span className="text-[10px] text-purple-700 font-semibold group-hover:underline">
-                  Use &rarr;
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleQuickLogin('admin_gankhaira', 'admin123')}
-                className="w-full text-left p-2.5 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/70 transition-colors flex items-center justify-between group"
-              >
-                <div>
-                  <div className="flex items-center gap-1.5 font-semibold text-emerald-900">
-                    <span className="w-2 h-2 rounded-full bg-emerald-600"></span>
-                    Admin Gankhaira (gpgankhaira.in)
-                  </div>
-                  <p className="text-[11px] text-emerald-700 font-mono mt-0.5">
-                    user: <strong>admin_gankhaira</strong> | pass: <strong>admin123</strong>
-                  </p>
-                </div>
-                <span className="text-[10px] text-emerald-700 font-semibold group-hover:underline">
-                  Use &rarr;
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleQuickLogin('admin_katangi', 'admin123')}
-                className="w-full text-left p-2.5 rounded-lg border border-teal-200 bg-teal-50/70 hover:bg-teal-100/70 transition-colors flex items-center justify-between group"
-              >
-                <div>
-                  <div className="flex items-center gap-1.5 font-semibold text-teal-900">
-                    <span className="w-2 h-2 rounded-full bg-teal-600"></span>
-                    Admin Katangi (gpkatangi.in)
-                  </div>
-                  <p className="text-[11px] text-teal-700 font-mono mt-0.5">
-                    user: <strong>admin_katangi</strong> | pass: <strong>admin123</strong>
-                  </p>
-                </div>
-                <span className="text-[10px] text-teal-700 font-semibold group-hover:underline">
-                  Use &rarr;
-                </span>
-              </button>
-            </div>
-          </div>
+          )}
         </div>
       </div>
 

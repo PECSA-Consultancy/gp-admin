@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAdmin } from '@/context/AdminContext';
 import { PageSectionData, PageSlug } from '@/types';
@@ -42,7 +42,7 @@ const PAGE_TABS: PageTab[] = [
   { slug: 'header_footer', label: 'Header & Footer', marathiLabel: 'हेडर व फूटर', description: 'Emblem, logo, toll-free helpline, official titles, copyright' },
 ];
 
-export default function PageStudioPage() {
+function PageStudioContent() {
   const { selectedSiteCode, activeWebsite, languagePreview } = useAdmin();
   const searchParams = useSearchParams();
   const initialPage = (searchParams.get('page') as PageSlug) || 'home';
@@ -903,5 +903,19 @@ export default function PageStudioPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function PageStudioPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-12 text-center text-sm text-slate-500">
+          Loading Page &amp; Section Studio...
+        </div>
+      }
+    >
+      <PageStudioContent />
+    </Suspense>
   );
 }

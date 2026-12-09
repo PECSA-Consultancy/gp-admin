@@ -32,10 +32,13 @@ yarn-error.log*
 
 # local env files
 .env*.local
+.env*.production
 .env
+.data/
 
 # vercel
 .vercel
+.netlify/
 
 # typescript
 *.tsbuildinfo

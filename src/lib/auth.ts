@@ -1,11 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import jwt from 'jsonwebtoken';
 import { UserData, UserRole } from '@/types';
-import { getUserById, getWebsites } from './db';
+import { getWebsites } from './db';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'grampanchayat-supersecret-jwt-key-2026';
+const DEV_FALLBACK_JWT_SECRET = 'grampanchayat-supersecret-jwt-key-2026';
 const TOKEN_COOKIE = 'gp_token';
 const ACTIVE_SITE_COOKIE = 'gp_active_site';
+
+function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET?.trim();
+  if (secret) return secret;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET environment variable must be set in production');
+  }
+  return DEV_FALLBACK_JWT_SECRET;
+}
 
 export interface TokenPayload {
   id: string;
@@ -26,13 +35,13 @@ export function signToken(user: UserData): string {
     name: user.name,
   };
 
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
+  return jwt.sign(payload, getJwtSecret(), { expiresIn: '7d' });
 }
 
 export function verifyToken(token: string): TokenPayload | null {
   try {
-    return jwt.verify(token, JWT_SECRET) as TokenPayload;
-  } catch (err) {
+    return jwt.verify(token, getJwtSecret()) as TokenPayload;
+  } catch {
     return null;
   }
 }
