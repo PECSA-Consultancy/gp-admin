@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import jwt from 'jsonwebtoken';
-import { UserData, UserRole } from '@/types';
-import { getWebsites } from './db';
+import { ModuleKey, UserData, UserRole } from '@/types';
+import { getUserById, getWebsites } from './db';
+import { hasModuleAccess, resolveUserModules } from './modules';
 
 const DEV_FALLBACK_JWT_SECRET = 'grampanchayat-supersecret-jwt-key-2026';
 const TOKEN_COOKIE = 'gp_token';
@@ -21,6 +22,8 @@ export interface TokenPayload {
   username: string;
   email: string;
   role: UserRole;
+  designationLabel?: string;
+  allowedModules?: ModuleKey[];
   siteCode?: string | null;
   name: string;
 }
@@ -31,11 +34,80 @@ export function signToken(user: UserData): string {
     username: user.username,
     email: user.email,
     role: user.role,
+    designationLabel: user.designationLabel || (user.role === 'superadmin' ? 'Super Admin' : 'Website Admin'),
+    allowedModules: resolveUserModules(user.role, user.allowedModules),
     siteCode: user.siteCode || null,
     name: user.name,
   };
 
   return jwt.sign(payload, getJwtSecret(), { expiresIn: '7d' });
+}
+
+export function requireModuleAccess(
+  user: TokenPayload,
+  moduleKey: ModuleKey
+): NextResponse | null {
+  if (hasModuleAccess(user, moduleKey)) {
+    return null;
+  }
+  return NextResponse.json(
+    { error: `Access denied: '${moduleKey}' module is not enabled for your account.` },
+    { status: 403 }
+  );
+}
+
+/**
+ * Verifies auth, refreshes admin permissions from DB so Superadmin updates apply immediately,
+ * enforces module permission when provided, and resolves tenant siteCode.
+ */
+export async function resolveAuthorizedContext(
+  req: NextRequest,
+  moduleKey?: ModuleKey
+): Promise<{
+  user?: TokenPayload;
+  siteCode: string;
+  errorResponse?: NextResponse;
+}> {
+  const tokenUser = await getAuthUser(req);
+  if (!tokenUser) {
+    return {
+      siteCode: '',
+      errorResponse: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),
+    };
+  }
+
+  let effectiveUser = tokenUser;
+  if (tokenUser.id) {
+    const dbUser = await getUserById(tokenUser.id);
+    if (dbUser) {
+      if (!dbUser.isActive) {
+        return {
+          siteCode: '',
+          errorResponse: NextResponse.json(
+            { error: 'Account is deactivated. Please contact Super Administrator.' },
+            { status: 403 }
+          ),
+        };
+      }
+      effectiveUser = {
+        ...tokenUser,
+        role: dbUser.role,
+        siteCode: dbUser.siteCode,
+        designationLabel: dbUser.designationLabel || tokenUser.designationLabel,
+        allowedModules: resolveUserModules(dbUser.role, dbUser.allowedModules),
+      };
+    }
+  }
+
+  if (moduleKey) {
+    const moduleErr = requireModuleAccess(effectiveUser, moduleKey);
+    if (moduleErr) {
+      return { siteCode: '', errorResponse: moduleErr };
+    }
+  }
+
+  const { siteCode, errorResponse } = await resolveTargetSite(req, effectiveUser);
+  return { user: effectiveUser, siteCode, errorResponse };
 }
 
 export function verifyToken(token: string): TokenPayload | null {

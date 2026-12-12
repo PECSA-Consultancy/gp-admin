@@ -1,20 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAdmin } from '@/context/AdminContext';
 import {
-  Globe,
+  Building2,
   ChevronDown,
+  Clock,
   ExternalLink,
-  ShieldCheck,
-  User,
   LogOut,
-  Building,
   Check,
   PlusCircle,
-  Languages,
-  Sparkles,
+  ShieldCheck,
 } from 'lucide-react';
 
 export function TopHeader() {
@@ -26,79 +23,151 @@ export function TopHeader() {
     setSelectedSiteCode,
     languagePreview,
     setLanguagePreview,
+    tr,
     logout,
   } = useAdmin();
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [nowText, setNowText] = useState('');
 
   const isSuperAdmin = user?.role === 'superadmin';
 
+  useEffect(() => {
+    const updateClock = () => {
+      const locale = languagePreview === 'mr' ? 'mr-IN' : 'en-IN';
+      try {
+        const formatted = new Date().toLocaleString(locale, {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+        setNowText(formatted);
+      } catch {
+        setNowText(new Date().toLocaleString());
+      }
+    };
+    updateClock();
+    const timer = setInterval(updateClock, 30000);
+    return () => clearInterval(timer);
+  }, [languagePreview]);
+
+  const roleBadgeLabel =
+    user?.designationLabel ||
+    (isSuperAdmin ? tr('Super Admin', 'सुपर ॲडमिन') : tr('Website Admin', 'वेबसाइट ॲडमिन'));
+
   return (
-    <header className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-xs">
-      <div className="flex items-center justify-between px-4 sm:px-6 h-16">
-        {/* Left: Branding & Portal Title */}
-        <div className="flex items-center space-x-3">
-          <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-emerald-700 text-white shadow-xs">
-            <Building className="w-6 h-6" />
+    <header className="sticky top-0 z-40 bg-white border-b border-slate-200">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 min-h-16 py-2">
+        {/* Left: Active Gram Panchayat Identity & Metadata */}
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 border border-blue-200 flex items-center justify-center shrink-0">
+            <Building2 className="w-5 h-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-900 tracking-tight text-base sm:text-lg">
-                GP CMS Portal
-              </span>
-              <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">
-                Maharashtra Panchayati Raj
-              </span>
+              <h2 className="text-sm sm:text-base font-extrabold text-slate-900 truncate">
+                {languagePreview === 'mr'
+                  ? activeWebsite?.marathiName || activeWebsite?.name || 'ग्रामपंचायत पोर्टल'
+                  : activeWebsite?.name || 'Gram Panchayat Portal'}
+              </h2>
+              {activeWebsite && (
+                <a
+                  href={`https://${activeWebsite.domain}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={`Open ${activeWebsite.domain}`}
+                  className="hidden xl:inline-flex items-center gap-1 text-[11px] font-mono text-blue-600 bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded-full border border-blue-200 transition-colors"
+                >
+                  <span>{activeWebsite.domain}</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
             </div>
-            <p className="text-xs text-slate-500 hidden md:block">
-              Multi-Tenant Gram Panchayat Content Management System
+            <p className="text-[11px] text-slate-500 truncate">
+              {tr('District', 'जिल्हा')}: {activeWebsite?.district || tr('Gondia', 'गोंदिया')} &middot;{' '}
+              {tr('Taluka', 'तालुका')}: {activeWebsite?.taluka || tr('Goregaon', 'गोरेगाव')} &middot;{' '}
+              {tr('LGD', 'एलजीडी कोड')}: {activeWebsite?.lgdCode || tr('N/A', 'उपलब्ध नाही')} &middot;{' '}
+              {tr('ID', 'आयडी')}:{' '}
+              <span className="font-mono">{activeWebsite?.siteCode || selectedSiteCode}</span>
             </p>
           </div>
         </div>
 
-        {/* Center: Dynamic Website Selector Dropdown (The requested core feature) */}
-        <div className="relative">
+        {/* Right: Controls */}
+        <div className="flex items-center gap-2 sm:gap-3 ml-auto">
+          {/* Live Date/Time Pill */}
+          {nowText && (
+            <div className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-[11px] font-medium text-slate-600">
+              <Clock className="w-3.5 h-3.5 text-blue-600" />
+              <span>{nowText}</span>
+            </div>
+          )}
+
+          {/* Marathi / English Pill Toggle */}
+          <div className="flex items-center bg-slate-100 p-0.5 rounded-full border border-slate-200 text-xs">
+            <button
+              type="button"
+              onClick={() => setLanguagePreview('mr')}
+              className={`px-3 py-1 rounded-full font-semibold transition-all ${
+                languagePreview === 'mr'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              मराठी
+            </button>
+            <button
+              type="button"
+              onClick={() => setLanguagePreview('en')}
+              className={`px-3 py-1 rounded-full font-semibold transition-all ${
+                languagePreview === 'en'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              EN
+            </button>
+          </div>
+
+          {/* Super Admin Website Switcher OR Assigned GP Pill */}
           {isSuperAdmin ? (
-            <div>
+            <div className="relative">
               <button
                 type="button"
                 onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="flex items-center gap-2 px-3.5 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-lg text-sm font-medium text-slate-800 transition-all shadow-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-full text-xs font-semibold text-slate-800 transition-colors"
               >
-                <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <span className="text-slate-500 text-xs hidden lg:inline">Active Website:</span>
-                  <span className="font-semibold text-slate-900">
-                    {activeWebsite ? activeWebsite.name : 'Select Website'}
-                  </span>
-                  {activeWebsite && (
-                    <span className="text-xs text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                      {activeWebsite.domain}
-                    </span>
-                  )}
-                </div>
-                <ChevronDown className="w-4 h-4 text-slate-500 ml-1" />
+                <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span className="hidden md:inline text-slate-500">{tr('Portal:', 'पोर्टल:')}</span>
+                <span className="max-w-[130px] truncate">
+                  {activeWebsite
+                    ? languagePreview === 'mr'
+                      ? activeWebsite.marathiName || activeWebsite.siteCode
+                      : activeWebsite.siteCode
+                    : tr('Select GP', 'ग्रा.पं. निवडा')}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
               </button>
 
-              {/* Dropdown Menu */}
               {dropdownOpen && (
                 <>
                   <div
                     className="fixed inset-0 z-40"
                     onClick={() => setDropdownOpen(false)}
                   />
-                  <div className="absolute right-0 sm:left-0 mt-2 w-80 sm:w-96 bg-white rounded-xl shadow-xl border border-slate-200 z-50 py-2 animate-in fade-in-50 duration-150">
+                  <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-slate-200 z-50 py-2">
                     <div className="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                        Switch Gram Panchayat ({websites.length})
+                      <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                        {tr('Switch GP Website', 'ग्रामपंचायत निवडा')} ({websites.length})
                       </span>
-                      <span className="text-[11px] bg-purple-50 text-purple-700 font-medium px-2 py-0.5 rounded-full border border-purple-200">
-                        Super Admin Access
+                      <span className="text-[10px] font-bold bg-purple-50 text-purple-700 px-2 py-0.5 rounded-full border border-purple-200">
+                        {tr('Super Admin', 'सुपर ॲडमिन')}
                       </span>
                     </div>
-
-                    <div className="max-h-72 overflow-y-auto py-1">
+                    <div className="max-h-64 overflow-y-auto py-1">
                       {websites.map((w) => {
                         const isSelected = w.siteCode === selectedSiteCode;
                         return (
@@ -109,39 +178,32 @@ export function TopHeader() {
                               setSelectedSiteCode(w.siteCode);
                               setDropdownOpen(false);
                             }}
-                            className={`w-full text-left px-4 py-3 flex items-center justify-between hover:bg-slate-50 transition-colors ${
-                              isSelected ? 'bg-emerald-50/60 font-semibold' : ''
+                            className={`w-full text-left px-4 py-2.5 flex items-center justify-between hover:bg-slate-50 transition-colors ${
+                              isSelected ? 'bg-blue-50/70' : ''
                             }`}
                           >
-                            <div className="flex flex-col">
-                              <span className="text-sm text-slate-900 font-medium">
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-slate-900 truncate">
                                 {w.name}
-                              </span>
-                              <div className="flex items-center gap-2 mt-0.5">
-                                <span className="text-xs text-slate-500">
-                                  {w.marathiName}
-                                </span>
-                                <span className="text-[11px] text-emerald-600 font-mono bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
-                                  {w.domain}
-                                </span>
-                              </div>
+                              </p>
+                              <p className="text-[11px] text-slate-500 truncate">
+                                {w.marathiName} &middot;{' '}
+                                <span className="font-mono text-blue-600">{w.domain}</span>
+                              </p>
                             </div>
-                            {isSelected && (
-                              <Check className="w-5 h-5 text-emerald-600 shrink-0" />
-                            )}
+                            {isSelected && <Check className="w-4 h-4 text-blue-600 shrink-0" />}
                           </button>
                         );
                       })}
                     </div>
-
-                    <div className="p-2 border-t border-slate-100 bg-slate-50/70">
+                    <div className="p-2 border-t border-slate-100 bg-slate-50">
                       <Link
                         href="/admin/websites"
                         onClick={() => setDropdownOpen(false)}
-                        className="flex items-center justify-center gap-2 w-full py-2 px-3 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors border border-emerald-200"
+                        className="flex items-center justify-center gap-1.5 w-full py-2 px-3 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 transition-colors"
                       >
-                        <PlusCircle className="w-4 h-4" />
-                        Manage / Add New GP Website
+                        <PlusCircle className="w-3.5 h-3.5" />
+                        <span>{tr('Manage GP Websites', 'सर्व ग्रामपंचायती पहा')}</span>
                       </Link>
                     </div>
                   </div>
@@ -149,93 +211,39 @@ export function TopHeader() {
               )}
             </div>
           ) : (
-            // Admin role: Locked to their assigned Gram Panchayat
-            <div className="flex items-center gap-2 px-3.5 py-1.5 bg-emerald-50/80 border border-emerald-200 rounded-lg text-sm">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-              <span className="text-xs text-emerald-800 font-medium hidden sm:inline">Panchayat:</span>
-              <span className="font-semibold text-emerald-950">
-                {activeWebsite ? activeWebsite.name : selectedSiteCode}
-              </span>
-              <span className="text-xs text-emerald-700 font-mono bg-white px-2 py-0.5 rounded border border-emerald-200 hidden md:inline">
-                {activeWebsite?.domain}
-              </span>
-              <span className="text-[10px] bg-emerald-100 text-emerald-800 font-medium px-2 py-0.5 rounded-full border border-emerald-300">
-                Assigned
-              </span>
+            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-full text-[11px] font-bold text-blue-800">
+              <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
+              <span>{roleBadgeLabel}</span>
             </div>
           )}
-        </div>
 
-        {/* Right: Language toggle, Live site link & Profile */}
-        <div className="flex items-center space-x-2 sm:space-x-3">
-          {/* Live Website Link */}
-          {activeWebsite && (
-            <a
-              href={`https://${activeWebsite.domain}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              title={`Visit live website: ${activeWebsite.domain}`}
-              className="hidden lg:flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-200 rounded-md transition-colors"
-            >
-              <Globe className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Visit Website</span>
-              <ExternalLink className="w-3 h-3 text-slate-400" />
-            </a>
-          )}
-
-          {/* Bilingual Preview Toggle */}
-          <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs">
-            <button
-              type="button"
-              onClick={() => setLanguagePreview('mr')}
-              className={`px-2.5 py-1 rounded-md font-medium transition-all ${
-                languagePreview === 'mr'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              मराठी
-            </button>
-            <button
-              type="button"
-              onClick={() => setLanguagePreview('en')}
-              className={`px-2.5 py-1 rounded-md font-medium transition-all ${
-                languagePreview === 'en'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              English
-            </button>
-          </div>
-
-          {/* User Profile & Logout */}
-          <div className="relative">
+          {/* User Profile & Sign Out */}
+          <div className="relative flex items-center gap-2 pl-2 border-l border-slate-200">
             <button
               type="button"
               onClick={() => setUserMenuOpen(!userMenuOpen)}
-              className="flex items-center gap-2 p-1.5 sm:px-3 sm:py-1.5 rounded-lg hover:bg-slate-100 transition-colors border border-transparent hover:border-slate-200"
+              className="flex items-center gap-2 p-1 rounded-lg hover:bg-slate-100 transition-colors"
             >
-              <div className="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold text-xs uppercase">
+              <div className="text-right hidden md:block">
+                <p className="text-xs font-bold text-slate-900 leading-none">
+                  {user?.name || tr('Administrator', 'प्रशासक')}
+                </p>
+                <p className="text-[10px] font-semibold text-slate-500 mt-1">
+                  {roleBadgeLabel}
+                </p>
+              </div>
+              <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-extrabold text-xs uppercase shadow-xs">
                 {user?.name?.[0] || 'U'}
               </div>
-              <div className="text-left hidden sm:block">
-                <p className="text-xs font-semibold text-slate-800 leading-none">
-                  {user?.name || 'Administrator'}
-                </p>
-                <div className="mt-1 flex items-center gap-1">
-                  {isSuperAdmin ? (
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-purple-700 bg-purple-50 px-1.5 py-0.2 rounded border border-purple-200">
-                      Super Admin
-                    </span>
-                  ) : (
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
-                      GP Admin
-                    </span>
-                  )}
-                </div>
-              </div>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 hidden sm:block" />
+            </button>
+
+            <button
+              type="button"
+              onClick={logout}
+              title={tr('Sign Out', 'बाहेर पडा')}
+              className="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
             </button>
 
             {userMenuOpen && (
@@ -244,31 +252,32 @@ export function TopHeader() {
                   className="fixed inset-0 z-40"
                   onClick={() => setUserMenuOpen(false)}
                 />
-                <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 z-50 py-2">
-                  <div className="px-4 py-2 border-b border-slate-100">
-                    <p className="text-sm font-semibold text-slate-800">{user?.name}</p>
-                    <p className="text-xs text-slate-500 font-mono">{user?.email}</p>
-                    <div className="mt-2">
-                      <span className="text-xs inline-flex items-center gap-1 font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
-                        <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                        Role: {user?.role}
+                <div className="absolute right-0 top-11 w-64 bg-white rounded-xl shadow-xl border border-slate-200 z-50 p-3 space-y-2.5">
+                  <div className="pb-2 border-b border-slate-100">
+                    <p className="text-xs font-bold text-slate-900">{user?.name}</p>
+                    <p className="text-[11px] text-slate-500 font-mono truncate">{user?.email}</p>
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                        {roleBadgeLabel}
+                      </span>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                        {isSuperAdmin
+                          ? tr('All Modules', 'सर्व विभाग')
+                          : `${user?.allowedModules?.length || 0} ${tr('Modules', 'विभाग')}`}
                       </span>
                     </div>
                   </div>
-
-                  <div className="py-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setUserMenuOpen(false);
-                        logout();
-                      }}
-                      className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors"
-                    >
-                      <LogOut className="w-4 h-4" />
-                      Sign Out
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      logout();
+                    }}
+                    className="w-full text-left px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg flex items-center gap-2 transition-colors"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>{tr('Sign Out', 'बाहेर पडा')}</span>
+                  </button>
                 </div>
               </>
             )}
@@ -278,4 +287,3 @@ export function TopHeader() {
     </header>
   );
 }
-

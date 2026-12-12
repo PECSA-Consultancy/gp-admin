@@ -1,28 +1,52 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
-import { getWebsites } from '@/lib/db';
+import { getUserById, getWebsites } from '@/lib/db';
+import { resolveUserModules } from '@/lib/modules';
 
 export async function GET(req: NextRequest) {
   try {
-    const user = await getAuthUser(req);
-    if (!user) {
+    const tokenUser = await getAuthUser(req);
+    if (!tokenUser) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
     }
 
+    const dbUser = tokenUser.id ? await getUserById(tokenUser.id) : null;
+    if (dbUser && !dbUser.isActive) {
+      return NextResponse.json({ error: 'Account is deactivated' }, { status: 403 });
+    }
+
+    const effectiveUser = {
+      id: dbUser?._id || tokenUser.id,
+      name: dbUser?.name || tokenUser.name,
+      username: dbUser?.username || tokenUser.username,
+      email: dbUser?.email || tokenUser.email,
+      role: dbUser?.role || tokenUser.role,
+      designationLabel:
+        dbUser?.designationLabel ||
+        tokenUser.designationLabel ||
+        ((dbUser?.role || tokenUser.role) === 'superadmin' ? 'Super Admin' : 'Website Admin'),
+      allowedModules: resolveUserModules(
+        dbUser?.role || tokenUser.role,
+        dbUser?.allowedModules ?? tokenUser.allowedModules
+      ),
+      siteCode: dbUser ? dbUser.siteCode : tokenUser.siteCode,
+    };
+
     const allWebsites = await getWebsites();
-    // Superadmin sees all websites in their dropdown; Admin only sees their assigned one
     const accessibleWebsites =
-      user.role === 'superadmin'
+      effectiveUser.role === 'superadmin'
         ? allWebsites
-        : allWebsites.filter((w) => w.siteCode.toLowerCase() === (user.siteCode || '').toLowerCase());
+        : allWebsites.filter(
+            (w) => w.siteCode.toLowerCase() === (effectiveUser.siteCode || '').toLowerCase()
+          );
 
     return NextResponse.json({
       success: true,
-      user,
+      user: effectiveUser,
       accessibleWebsites,
     });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || 'Server error' }, { status: 500 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Server error';
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
-

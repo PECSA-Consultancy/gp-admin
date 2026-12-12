@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useAdmin } from '@/context/AdminContext';
+import { ModuleGuard, PageHeader } from '@/components/layout/PageHeader';
 import {
   Code2,
   Copy,
@@ -13,8 +14,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 
-export default function ApiDocsPage() {
-  const { activeWebsite, selectedSiteCode } = useAdmin();
+function ApiDocsContent() {
+  const { activeWebsite, selectedSiteCode, tr } = useAdmin();
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
 
   const copyToClipboard = (text: string, index: number) => {
@@ -31,10 +32,16 @@ export default function ApiDocsPage() {
 
   const endpoints = [
     {
-      title: '1. Fetch Full Website Profile & All Published Sections',
+      title: tr(
+        '1. Fetch Full Website Profile & All Published Sections',
+        '१. संपूर्ण वेबसाइट माहिती व सर्व प्रकाशित विभाग मिळवा'
+      ),
       method: 'GET',
       path: `/api/public/v1/content?site=${siteCode}`,
-      desc: 'Retrieves website identity, logos, contact info, all page sections (Home, About, etc.), notices, officials, schemes, services, and facilities in one payload.',
+      desc: tr(
+        'Retrieves website identity, logos, contact info, all page sections (Home, About, etc.), notices, officials, schemes, services, and facilities in one payload.',
+        'वेबसाइटची ओळख, लोगो, संपर्क माहिती, सर्व पेज विभाग, सूचना, पदाधिकारी, योजना, सेवा आणि सुविधा एकाच पेलोडमध्ये मिळतात.'
+      ),
       snippet: `// Next.js / React Example:
 async function getGramPanchayatData() {
   const res = await fetch('${baseUrl}/api/public/v1/content?site=${siteCode}', {
@@ -51,20 +58,32 @@ async function getGramPanchayatData() {
 // const officials = data.officials;`,
     },
     {
-      title: '2. Fetch Specific Page Sections (e.g. Home, About)',
+      title: tr(
+        '2. Fetch Specific Page Sections (e.g. Home, About)',
+        '२. विशिष्ट पेजचे विभाग मिळवा (उदा. मुख्यपृष्ठ, आमच्याबद्दल)'
+      ),
       method: 'GET',
       path: `/api/public/v1/content?site=${siteCode}&page=home`,
-      desc: 'Filters sections to only the specified page slug (home, about, notices, schemes, services, gallery, facilities, contact).',
+      desc: tr(
+        'Filters sections to only the specified page slug (home, about, notices, schemes, services, gallery, facilities, contact).',
+        'फक्त दिलेल्या पेज स्लगचे विभाग (home, about, notices, schemes, services, gallery, facilities, contact) फिल्टर करून देतो.'
+      ),
       snippet: `// Fetch only About page sections:
 const res = await fetch('${baseUrl}/api/public/v1/content?site=${siteCode}&page=about');
 const { sections } = await res.json();
 // Returns: history, geography, vision_mission, administrative_structure`,
     },
     {
-      title: '3. Submit Citizen Inquiries / Grievance Redressal',
+      title: tr(
+        '3. Submit Citizen Inquiries / Grievance Redressal',
+        '३. नागरिक तक्रार किंवा चौकशी सबमिट करा'
+      ),
       method: 'POST',
       path: `/api/public/v1/contact`,
-      desc: 'Submit citizen complaint, suggestion, or request directly into the Gram Panchayat admin dashboard inbox.',
+      desc: tr(
+        'Submit citizen complaint, suggestion, or request directly into the Gram Panchayat admin dashboard inbox.',
+        'नागरिकाची तक्रार, सूचना किंवा विनंती थेट ग्रामपंचायत ॲडमिन डॅशबोर्डवर नोंदवते.'
+      ),
       snippet: `// Contact / Grievance Form Submission:
 await fetch('${baseUrl}/api/public/v1/contact', {
   method: 'POST',
@@ -85,31 +104,29 @@ await fetch('${baseUrl}/api/public/v1/contact', {
 
   return (
     <div className="space-y-6 max-w-5xl">
-      {/* Header */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
-        <div className="flex items-center gap-2">
-          <Code2 className="w-6 h-6 text-emerald-600" />
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900">
-            Headless Content API Documentation
-          </h1>
-        </div>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          How frontend developers of <strong className="text-slate-800">{domain}</strong> and other
-          Gram Panchayat websites can fetch dynamic real-time data from this admin panel.
-        </p>
+      <PageHeader
+        badge={tr('SUPER ADMIN CONTROL', 'सुपर ॲडमिन नियंत्रण')}
+        badgeTone="purple"
+        title={tr('Headless Content API Documentation', 'हेडलेस कंटेंट API दस्तऐवज')}
+        subtitle={tr(
+          `How frontend developers of ${domain} and other Gram Panchayat websites fetch dynamic real-time data from this portal.`,
+          `${domain} व इतर ग्रामपंचायत संकेतस्थळांसाठी या पोर्टलवरून थेट डेटा कसा मिळवावा याची तांत्रिक माहिती.`
+        )}
+      />
 
-        <div className="mt-4 p-3 bg-emerald-50 rounded-xl border border-emerald-200 flex items-center justify-between">
-          <div className="text-xs text-emerald-900">
-            <span className="font-bold">Active Website API Context:</span>{' '}
-            <code className="bg-white px-2 py-0.5 rounded border border-emerald-300 font-mono font-bold">
-              site={siteCode}
-            </code>{' '}
-            ({domain})
-          </div>
-          <span className="text-[11px] bg-emerald-600 text-white font-semibold px-2 py-0.5 rounded-full">
-            CORS Enabled (*)
-          </span>
+      <div className="p-4 bg-white rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div className="text-xs text-slate-700">
+          <span className="font-bold text-slate-900">
+            {tr('Active Website API Context:', 'सक्रिय वेबसाइट API संदर्भ:')}
+          </span>{' '}
+          <code className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded border border-blue-200 font-mono font-bold">
+            site={siteCode}
+          </code>{' '}
+          ({domain})
         </div>
+        <span className="text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold px-2.5 py-0.5 rounded-full">
+          {tr('CORS Enabled (*)', 'CORS सक्रिय (*)')}
+        </span>
       </div>
 
       {/* Endpoints List */}
@@ -144,12 +161,12 @@ await fetch('${baseUrl}/api/public/v1/contact', {
                 {copiedIndex === idx ? (
                   <>
                     <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    <span className="text-emerald-400">Copied!</span>
+                    <span className="text-emerald-400">{tr('Copied!', 'कॉपी झाले!')}</span>
                   </>
                 ) : (
                   <>
                     <Copy className="w-3.5 h-3.5" />
-                    <span>Copy Code</span>
+                    <span>{tr('Copy Code', 'कोड कॉपी करा')}</span>
                   </>
                 )}
               </button>
@@ -160,6 +177,14 @@ await fetch('${baseUrl}/api/public/v1/contact', {
         ))}
       </div>
     </div>
+  );
+}
+
+export default function ApiDocsPage() {
+  return (
+    <ModuleGuard moduleKey="api_docs">
+      <ApiDocsContent />
+    </ModuleGuard>
   );
 }
 

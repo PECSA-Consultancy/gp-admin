@@ -1,5 +1,23 @@
 export type UserRole = 'superadmin' | 'admin';
 
+export type ModuleKey =
+  | 'overview'
+  | 'notices'
+  | 'officials'
+  | 'schemes'
+  | 'services'
+  | 'gallery'
+  | 'facilities'
+  | 'grievances'
+  | 'settings'
+  | 'tax_collector'
+  | 'certificates'
+  | 'smart_governance'
+  | 'page_studio'
+  | 'websites'
+  | 'users'
+  | 'api_docs';
+
 export interface BilingualText {
   en: string;
   mr: string;
@@ -41,6 +59,8 @@ export interface UserData {
   email: string;
   password?: string;
   role: UserRole;
+  designationLabel?: string; // e.g. "Sarpanch", "Tax Collector", "Website Admin"
+  allowedModules?: ModuleKey[]; // Multi-module permissions managed by Superadmin
   siteCode?: string | null; // null for superadmin, required for admin
   phone?: string;
   isActive: boolean;

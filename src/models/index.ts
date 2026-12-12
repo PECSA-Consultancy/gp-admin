@@ -64,6 +64,8 @@ const UserSchema = new Schema<IUser>(
     email: { type: String, required: true },
     password: { type: String, required: true },
     role: { type: String, enum: ['superadmin', 'admin'], default: 'admin' },
+    designationLabel: { type: String, default: '' },
+    allowedModules: [{ type: String }],
     siteCode: { type: String, default: null, index: true }, // null for superadmin
     phone: { type: String, default: '' },
     isActive: { type: Boolean, default: true },

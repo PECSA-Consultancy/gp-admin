@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuthUser, resolveTargetSite } from '@/lib/auth';
+import { resolveAuthorizedContext } from '@/lib/auth';
 import { saveService, deleteService } from '@/lib/db';
 
 export async function PUT(
@@ -8,10 +8,7 @@ export async function PUT(
 ) {
   try {
     const { id } = await params;
-    const user = await getAuthUser(req);
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-    const { siteCode, errorResponse } = await resolveTargetSite(req, user);
+    const { siteCode, errorResponse } = await resolveAuthorizedContext(req, 'services');
     if (errorResponse) return errorResponse;
 
     const body = await req.json();
@@ -33,10 +30,7 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
-    const user = await getAuthUser(req);
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-    const { siteCode, errorResponse } = await resolveTargetSite(req, user);
+    const { siteCode, errorResponse } = await resolveAuthorizedContext(req, 'services');
     if (errorResponse) return errorResponse;
 
     const success = await deleteService(id, siteCode);

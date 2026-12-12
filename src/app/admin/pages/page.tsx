@@ -4,6 +4,8 @@ import React, { Suspense, useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAdmin } from '@/context/AdminContext';
 import { PageSectionData, PageSlug } from '@/types';
+import { ModuleGuard } from '@/components/layout/PageHeader';
+import { BilingualField } from '@/components/ui/BilingualField';
 import {
   Layers,
   Save,
@@ -43,7 +45,7 @@ const PAGE_TABS: PageTab[] = [
 ];
 
 function PageStudioContent() {
-  const { selectedSiteCode, activeWebsite, languagePreview } = useAdmin();
+  const { selectedSiteCode, activeWebsite, languagePreview, tr, isMr } = useAdmin();
   const searchParams = useSearchParams();
   const initialPage = (searchParams.get('page') as PageSlug) || 'home';
 
@@ -190,16 +192,22 @@ function PageStudioContent() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-black text-slate-900">
-              Page & Section Studio
+              {tr('Page & Section Studio', 'पेज व सेक्शन स्टुडिओ')}
             </h1>
             <span className="text-xs bg-emerald-100 text-emerald-800 font-semibold px-2.5 py-0.5 rounded-full border border-emerald-300">
-              Live CMS
+              {tr('Live CMS', 'लाइव्ह CMS')}
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Editing website:{' '}
-            <strong className="text-slate-800">{activeWebsite?.name}</strong>{' '}
-            ({activeWebsite?.domain}) &bull; Every section has bilingual English & Marathi fields.
+            {tr('Editing website:', 'संपादित केले जाणारे संकेतस्थळ:')}{' '}
+            <strong className="text-slate-800">
+              {isMr ? activeWebsite?.marathiName || activeWebsite?.name : activeWebsite?.name}
+            </strong>{' '}
+            ({activeWebsite?.domain}) &bull;{' '}
+            {tr(
+              'Every section has bilingual English & Marathi fields.',
+              'प्रत्येक विभागात इंग्रजी व मराठी द्विभाषिक संपादन सुविधा आहे.'
+            )}
           </p>
         </div>
 
@@ -214,7 +222,11 @@ function PageStudioContent() {
             }`}
           >
             <Eye className="w-4 h-4" />
-            <span>{previewMode === 'live' ? 'Hide Live Preview' : 'Split Live Preview'}</span>
+            <span>
+              {previewMode === 'live'
+                ? tr('Hide Live Preview', 'थेट पूर्वावलोकन लपवा')
+                : tr('Split Live Preview', 'थेट पूर्वावलोकन पहा')}
+            </span>
           </button>
 
           <button
@@ -223,7 +235,7 @@ function PageStudioContent() {
             className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 shadow-xs transition-colors"
           >
             <PlusCircle className="w-4 h-4" />
-            <span>Add Custom Section</span>
+            <span>{tr('Add Custom Section', 'नवीन विभाग जोडा')}</span>
           </button>
         </div>
       </div>
@@ -247,9 +259,9 @@ function PageStudioContent() {
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
-                <span>{tab.label}</span>
+                <span>{isMr ? tab.marathiLabel : tab.label}</span>
                 <span className={`text-[10px] font-normal ${isActive ? 'text-emerald-100' : 'text-slate-400'}`}>
-                  {tab.marathiLabel}
+                  {isMr ? tab.label : tab.marathiLabel}
                 </span>
               </button>
             );
@@ -261,12 +273,13 @@ function PageStudioContent() {
       <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-4 flex items-center justify-between">
         <div>
           <h2 className="text-sm font-bold text-emerald-950">
-            {currentTabInfo?.label} ({currentTabInfo?.marathiLabel}) &mdash; {sections.length} Configured Sections
+            {isMr ? currentTabInfo?.marathiLabel : currentTabInfo?.label} &mdash; {sections.length}{' '}
+            {tr('Configured Sections', 'नोंदवलेले विभाग')}
           </h2>
           <p className="text-xs text-emerald-800 mt-0.5">{currentTabInfo?.description}</p>
         </div>
         <span className="text-xs font-semibold text-emerald-700 bg-white px-2.5 py-1 rounded-md border border-emerald-200">
-          Page: /{activeTab}
+          {tr('Page:', 'पेज:')} /{activeTab}
         </span>
       </div>
 
@@ -277,14 +290,21 @@ function PageStudioContent() {
           {loading ? (
             <div className="p-12 text-center bg-white rounded-xl border border-slate-200">
               <RefreshCw className="w-6 h-6 text-emerald-600 animate-spin mx-auto mb-2" />
-              <p className="text-xs text-slate-500 font-medium">Loading page sections...</p>
+              <p className="text-xs text-slate-500 font-medium">
+                {tr('Loading page sections...', 'पेजचे विभाग लोड होत आहेत...')}
+              </p>
             </div>
           ) : sections.length === 0 ? (
             <div className="p-12 text-center bg-white rounded-xl border border-dashed border-slate-300">
               <Layers className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-              <p className="text-sm font-semibold text-slate-700">No sections found for this page</p>
+              <p className="text-sm font-semibold text-slate-700">
+                {tr('No sections found for this page', 'या पेजसाठी कोणतेही विभाग आढळले नाहीत')}
+              </p>
               <p className="text-xs text-slate-400 mt-1">
-                Click &quot;Add Custom Section&quot; above to create the first section on this page.
+                {tr(
+                  'Click "Add Custom Section" above to create the first section on this page.',
+                  'या पेजवर पहिला विभाग तयार करण्यासाठी वर "नवीन विभाग जोडा" वर क्लिक करा.'
+                )}
               </p>
             </div>
           ) : (
@@ -341,12 +361,12 @@ function PageStudioContent() {
                         {section.isVisible ? (
                           <>
                             <Eye className="w-3 h-3 text-emerald-600" />
-                            <span>Visible</span>
+                            <span>{tr('Visible', 'दृश्यमान')}</span>
                           </>
                         ) : (
                           <>
                             <EyeOff className="w-3 h-3 text-slate-400" />
-                            <span>Hidden</span>
+                            <span>{tr('Hidden', 'लपवलेले')}</span>
                           </>
                         )}
                       </button>
@@ -393,132 +413,47 @@ function PageStudioContent() {
                       </div>
 
                       {/* Bilingual Title */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-white rounded-xl border border-slate-200">
-                        <div>
-                          <div className="flex items-center justify-between mb-1">
-                            <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                              Section Title (English)
-                            </label>
-                            <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.2 rounded">
-                              EN
-                            </span>
-                          </div>
-                          <input
-                            type="text"
-                            value={section.title?.en || ''}
-                            onChange={(e) =>
-                              handleFieldChange(section._id!, ['title', 'en'], e.target.value)
-                            }
-                            placeholder="e.g. Welcome to Digital Gram Panchayat"
-                            className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-emerald-500"
-                          />
-                        </div>
-
-                        <div>
-                          <div className="flex items-center justify-between mb-1">
-                            <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                              शीर्षक (मराठी)
-                            </label>
-                            <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.2 rounded">
-                              MR
-                            </span>
-                          </div>
-                          <input
-                            type="text"
-                            value={section.title?.mr || ''}
-                            onChange={(e) =>
-                              handleFieldChange(section._id!, ['title', 'mr'], e.target.value)
-                            }
-                            placeholder="उदा. डिजिटल ग्रामपंचायत मध्ये आपले स्वागत आहे"
-                            className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-emerald-500 font-medium"
-                          />
-                        </div>
+                      <div className="p-4 bg-white rounded-xl border border-slate-200">
+                        <BilingualField
+                          layout="dual"
+                          key={`${section._id}-title`}
+                          value={section.title}
+                          onChange={(next) => handleFieldChange(section._id!, ['title'], next)}
+                          enLabel="Section Title (English)"
+                          mrLabel="शीर्षक (मराठी)"
+                          enPlaceholder="e.g. Welcome to Digital Gram Panchayat"
+                          mrPlaceholder="उदा. डिजिटल ग्रामपंचायत मध्ये आपले स्वागत आहे"
+                        />
                       </div>
 
                       {/* Bilingual Subtitle */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-white rounded-xl border border-slate-200">
-                        <div>
-                          <div className="flex items-center justify-between mb-1">
-                            <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                              Subtitle / Tagline (English)
-                            </label>
-                            <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.2 rounded">
-                              EN
-                            </span>
-                          </div>
-                          <input
-                            type="text"
-                            value={section.subtitle?.en || ''}
-                            onChange={(e) =>
-                              handleFieldChange(section._id!, ['subtitle', 'en'], e.target.value)
-                            }
-                            placeholder="e.g. Transparent rural governance and public welfare"
-                            className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-emerald-500"
-                          />
-                        </div>
-
-                        <div>
-                          <div className="flex items-center justify-between mb-1">
-                            <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                              उपशीर्षक / ब्रीदवाक्य (मराठी)
-                            </label>
-                            <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.2 rounded">
-                              MR
-                            </span>
-                          </div>
-                          <input
-                            type="text"
-                            value={section.subtitle?.mr || ''}
-                            onChange={(e) =>
-                              handleFieldChange(section._id!, ['subtitle', 'mr'], e.target.value)
-                            }
-                            placeholder="उदा. पारदर्शक कारभार आणि गतिमान विकास"
-                            className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-emerald-500 font-medium"
-                          />
-                        </div>
+                      <div className="p-4 bg-white rounded-xl border border-slate-200">
+                        <BilingualField
+                          layout="dual"
+                          key={`${section._id}-subtitle`}
+                          value={section.subtitle}
+                          onChange={(next) => handleFieldChange(section._id!, ['subtitle'], next)}
+                          enLabel="Subtitle / Tagline (English)"
+                          mrLabel="उपशीर्षक / ब्रीदवाक्य (मराठी)"
+                          enPlaceholder="e.g. Transparent rural governance and public welfare"
+                          mrPlaceholder="उदा. पारदर्शक कारभार आणि गतिमान विकास"
+                        />
                       </div>
 
                       {/* Bilingual Content / Paragraphs */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-white rounded-xl border border-slate-200">
-                        <div>
-                          <div className="flex items-center justify-between mb-1">
-                            <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                              Full Section Content / Paragraphs (English)
-                            </label>
-                            <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.2 rounded">
-                              EN
-                            </span>
-                          </div>
-                          <textarea
-                            rows={4}
-                            value={section.content?.en || ''}
-                            onChange={(e) =>
-                              handleFieldChange(section._id!, ['content', 'en'], e.target.value)
-                            }
-                            placeholder="Detailed text, paragraph descriptions, history, or policies..."
-                            className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-emerald-500"
-                          />
-                        </div>
-
-                        <div>
-                          <div className="flex items-center justify-between mb-1">
-                            <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                              सविस्तर मजकूर / माहिती (मराठी)
-                            </label>
-                            <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.2 rounded">
-                              MR
-                            </span>
-                          </div>
-                          <textarea
-                            rows={4}
-                            value={section.content?.mr || ''}
-                            onChange={(e) =>
-                              handleFieldChange(section._id!, ['content', 'mr'], e.target.value)
-                            }
-                            placeholder="गावाची सविस्तर माहिती, इतिहास, उद्दिष्टे किंवा सूचना..."
-                            className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-emerald-500 font-medium"
-                          />
-                        </div>
+                      <div className="p-4 bg-white rounded-xl border border-slate-200">
+                        <BilingualField
+                          layout="dual"
+                          key={`${section._id}-content`}
+                          type="textarea"
+                          rows={4}
+                          value={section.content}
+                          onChange={(next) => handleFieldChange(section._id!, ['content'], next)}
+                          enLabel="Full Section Content / Paragraphs (English)"
+                          mrLabel="सविस्तर मजकूर / माहिती (मराठी)"
+                          enPlaceholder="Detailed text, paragraph descriptions, history, or policies..."
+                          mrPlaceholder="गावाची सविस्तर माहिती, इतिहास, उद्दिष्टे किंवा सूचना..."
+                        />
                       </div>
 
                       {/* Media (Image / Banner) */}
@@ -809,7 +744,7 @@ function PageStudioContent() {
                           className="px-3 py-1.5 text-xs text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg flex items-center gap-1 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          <span>Delete Section</span>
+                          <span>{tr('Delete Section', 'विभाग हटवा')}</span>
                         </button>
 
                         <button
@@ -821,12 +756,12 @@ function PageStudioContent() {
                           {isSaving ? (
                             <>
                               <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                              <span>Saving...</span>
+                              <span>{tr('Saving...', 'जतन होत आहे...')}</span>
                             </>
                           ) : (
                             <>
                               <Save className="w-3.5 h-3.5" />
-                              <span>Save Section Changes</span>
+                              <span>{tr('Save Section Changes', 'बदल जतन करा')}</span>
                             </>
                           )}
                         </button>
@@ -845,14 +780,14 @@ function PageStudioContent() {
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-                  Live Preview: {activeWebsite?.domain}
+                  {tr('Live Preview:', 'थेट पूर्वावलोकन:')} {activeWebsite?.domain}
                 </span>
                 <h3 className="font-bold text-slate-900 text-base mt-1">
-                  Previewing: /{activeTab} ({languagePreview.toUpperCase()})
+                  {tr('Previewing:', 'पूर्वावलोकन:')} /{activeTab} ({languagePreview.toUpperCase()})
                 </h3>
               </div>
               <span className="text-xs text-slate-400 font-mono">
-                {activeWebsite?.name}
+                {isMr ? activeWebsite?.marathiName || activeWebsite?.name : activeWebsite?.name}
               </span>
             </div>
 
@@ -867,7 +802,7 @@ function PageStudioContent() {
                         {sec.name}
                       </span>
                       <span className="text-[10px] text-emerald-600 font-semibold bg-emerald-50 px-2 py-0.5 rounded">
-                        Published
+                        {tr('Published', 'प्रकाशित')}
                       </span>
                     </div>
 
@@ -908,14 +843,16 @@ function PageStudioContent() {
 
 export default function PageStudioPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="p-12 text-center text-sm text-slate-500">
-          Loading Page &amp; Section Studio...
-        </div>
-      }
-    >
-      <PageStudioContent />
-    </Suspense>
+    <ModuleGuard moduleKey="page_studio">
+      <Suspense
+        fallback={
+          <div className="p-12 text-center text-sm text-slate-500">
+            Loading Page &amp; Section Studio...
+          </div>
+        }
+      >
+        <PageStudioContent />
+      </Suspense>
+    </ModuleGuard>
   );
 }

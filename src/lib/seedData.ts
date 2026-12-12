@@ -10,6 +10,7 @@ import {
   GalleryItemData,
   FacilityData,
 } from '@/types';
+import { ALL_MODULES, DEFAULT_WEBSITE_ADMIN_MODULES } from './modules';
 
 // Password hash for 'admin123'
 const DEFAULT_PASSWORD_HASH = bcrypt.hashSync('admin123', 10);
@@ -78,6 +79,8 @@ export const SEED_USERS: UserData[] = [
     email: 'superadmin@pecsa.in',
     password: DEFAULT_PASSWORD_HASH,
     role: 'superadmin',
+    designationLabel: 'Super Admin',
+    allowedModules: ALL_MODULES.map((m) => m.key),
     siteCode: null,
     phone: '+91 99999 99999',
     isActive: true,
@@ -88,6 +91,8 @@ export const SEED_USERS: UserData[] = [
     email: 'gankhaira3505@epanchayat.gov.in',
     password: DEFAULT_PASSWORD_HASH,
     role: 'admin',
+    designationLabel: 'Website Admin',
+    allowedModules: [...DEFAULT_WEBSITE_ADMIN_MODULES],
     siteCode: 'gpgankhaira',
     phone: '9673371624',
     isActive: true,
@@ -98,6 +103,8 @@ export const SEED_USERS: UserData[] = [
     email: 'katangi3505@gmail.com',
     password: DEFAULT_PASSWORD_HASH,
     role: 'admin',
+    designationLabel: 'Website Admin',
+    allowedModules: [...DEFAULT_WEBSITE_ADMIN_MODULES],
     siteCode: 'gpkatangi',
     phone: '7499075169',
     isActive: true,

@@ -1,28 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuthUser, resolveTargetSite } from '@/lib/auth';
-import { getFacilities, saveFacility, deleteFacility } from '@/lib/db';
+import { resolveAuthorizedContext } from '@/lib/auth';
+import { getFacilities, saveFacility } from '@/lib/db';
 
 export async function GET(req: NextRequest) {
   try {
-    const user = await getAuthUser(req);
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-    const { siteCode, errorResponse } = await resolveTargetSite(req, user);
+    const { siteCode, errorResponse } = await resolveAuthorizedContext(req, 'facilities');
     if (errorResponse) return errorResponse;
 
     const facilities = await getFacilities(siteCode);
     return NextResponse.json({ facilities });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Server error';
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getAuthUser(req);
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-    const { siteCode, errorResponse } = await resolveTargetSite(req, user);
+    const { siteCode, errorResponse } = await resolveAuthorizedContext(req, 'facilities');
     if (errorResponse) return errorResponse;
 
     const body = await req.json();

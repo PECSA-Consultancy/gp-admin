@@ -3,6 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import { useAdmin } from '@/context/AdminContext';
 import { SchemeData } from '@/types';
+import { ModuleGuard, PageHeader } from '@/components/layout/PageHeader';
+import { BilingualField } from '@/components/ui/BilingualField';
+import { COMMON_CATEGORY_LABELS, labelOf } from '@/lib/i18n';
+import { ensureBilingual } from '@/lib/translateClient';
 import {
   Award,
   Plus,
@@ -15,8 +19,11 @@ import {
   FileText,
 } from 'lucide-react';
 
-export default function SchemesAdminPage() {
-  const { selectedSiteCode, activeWebsite, languagePreview } = useAdmin();
+function SchemesAdminContent() {
+  const { selectedSiteCode, activeWebsite, languagePreview, tr, isMr } = useAdmin();
+  const gpDisplayName = isMr
+    ? activeWebsite?.marathiName || activeWebsite?.name || selectedSiteCode
+    : activeWebsite?.name || selectedSiteCode;
   const [schemes, setSchemes] = useState<SchemeData[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -81,7 +88,11 @@ export default function SchemesAdminPage() {
   };
 
   const handleDelete = async (id?: string) => {
-    if (!id || !confirm('Are you sure you want to delete this scheme?')) return;
+    if (
+      !id ||
+      !confirm(tr('Are you sure you want to delete this scheme?', 'ही योजना नक्की हटवायची आहे का?'))
+    )
+      return;
     try {
       const res = await fetch(`/api/schemes/${id}?siteCode=${selectedSiteCode}`, {
         method: 'DELETE',
@@ -95,6 +106,12 @@ export default function SchemesAdminPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const [title, shortDescription, benefits] = await Promise.all([
+        ensureBilingual(formData.title, languagePreview),
+        ensureBilingual(formData.shortDescription, languagePreview),
+        ensureBilingual(formData.benefits, languagePreview),
+      ]);
+
       const url = editingScheme?._id
         ? `/api/schemes/${editingScheme._id}?siteCode=${selectedSiteCode}`
         : `/api/schemes?siteCode=${selectedSiteCode}`;
@@ -103,7 +120,13 @@ export default function SchemesAdminPage() {
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, siteCode: selectedSiteCode }),
+        body: JSON.stringify({
+          ...formData,
+          title,
+          shortDescription,
+          benefits,
+          siteCode: selectedSiteCode,
+        }),
       });
 
       if (res.ok) {
@@ -133,39 +156,40 @@ export default function SchemesAdminPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
-            <Award className="w-6 h-6 text-purple-600" />
-            Welfare Schemes Manager
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Configure Central and State government welfare schemes for{' '}
-            <strong className="text-slate-800">{activeWebsite?.name}</strong>.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleOpenAdd}
-          className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center gap-2 shadow-xs transition-colors shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add New Welfare Scheme</span>
-        </button>
-      </div>
+      <PageHeader
+        badge={tr('MODULE 1: WEBSITE ADMINISTRATION', 'विभाग १: वेबसाइट प्रशासन')}
+        badgeTone="blue"
+        title={tr('Social Welfare Grants Directory', 'शासकीय व कल्याणकारी योजना')}
+        subtitle={tr(
+          `Configure Central, State, and Panchayat welfare schemes for ${gpDisplayName}.`,
+          `${gpDisplayName} साठी केंद्र, राज्य व ग्रामपंचायत कल्याणकारी योजना व्यवस्थापित करा.`
+        )}
+        actions={
+          <button
+            type="button"
+            onClick={handleOpenAdd}
+            className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl flex items-center gap-2 shadow-xs transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{tr('Register New Scheme', 'नवीन योजना जोडा')}</span>
+          </button>
+        }
+      />
 
       {/* Grid of Schemes */}
       {loading ? (
         <div className="p-12 text-center bg-white rounded-xl border border-slate-200">
           <RefreshCw className="w-6 h-6 text-emerald-600 animate-spin mx-auto mb-2" />
-          <p className="text-xs text-slate-500">Loading welfare schemes...</p>
+          <p className="text-xs text-slate-500">
+            {tr('Loading welfare schemes...', 'कल्याणकारी योजना लोड होत आहेत...')}
+          </p>
         </div>
       ) : schemes.length === 0 ? (
         <div className="p-12 text-center bg-white rounded-xl border border-dashed border-slate-300">
           <Award className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-          <p className="text-sm font-semibold text-slate-700">No schemes listed yet</p>
+          <p className="text-sm font-semibold text-slate-700">
+            {tr('No schemes listed yet', 'अद्याप कोणत्याही योजना नोंदवलेल्या नाहीत')}
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -178,10 +202,10 @@ export default function SchemesAdminPage() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">
-                      {s.category.replace('_', ' ')}
+                      {labelOf(COMMON_CATEGORY_LABELS.schemeCategory, s.category, languagePreview)}
                     </span>
                     <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
-                      {s.sponsor} Govt
+                      {labelOf(COMMON_CATEGORY_LABELS.schemeSponsor, s.sponsor, languagePreview)}
                     </span>
                   </div>
                   <span className="text-xs text-slate-400 font-mono">#{s.order}</span>
@@ -203,7 +227,9 @@ export default function SchemesAdminPage() {
 
                 {/* Benefits Pill */}
                 <div className="p-2.5 bg-slate-50 rounded-lg text-xs space-y-1">
-                  <p className="text-[11px] font-bold text-slate-700">Benefits & Assistance:</p>
+                  <p className="text-[11px] font-bold text-slate-700">
+                    {tr('Benefits & Assistance:', 'मिळणारे लाभ व अनुदान:')}
+                  </p>
                   <p className="text-slate-600">
                     {s.benefits?.[languagePreview] || s.benefits?.mr || s.benefits?.en}
                   </p>
@@ -212,7 +238,9 @@ export default function SchemesAdminPage() {
                 {/* Required Documents */}
                 {s.requiredDocuments?.length > 0 && (
                   <div className="space-y-1">
-                    <p className="text-[11px] font-bold text-slate-500">Required Documents:</p>
+                    <p className="text-[11px] font-bold text-slate-500">
+                      {tr('Required Documents:', 'आवश्यक कागदपत्रे:')}
+                    </p>
                     <div className="flex flex-wrap gap-1.5">
                       {s.requiredDocuments.map((doc, dIdx) => (
                         <span
@@ -235,11 +263,13 @@ export default function SchemesAdminPage() {
                     rel="noreferrer"
                     className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
                   >
-                    <span>Apply Link</span>
+                    <span>{tr('Apply Link', 'अर्ज लिंक')}</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 ) : (
-                  <span className="text-xs text-slate-400">Offline Application at Office</span>
+                  <span className="text-xs text-slate-400">
+                    {tr('Offline Application at Office', 'ग्रामपंचायत कार्यालयात ऑफलाईन अर्ज')}
+                  </span>
                 )}
 
                 <div className="flex items-center gap-2">
@@ -270,7 +300,9 @@ export default function SchemesAdminPage() {
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto border border-slate-200">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <h3 className="font-bold text-slate-900 text-base">
-                {editingScheme ? 'Edit Welfare Scheme' : 'Add Welfare Scheme'}
+                {editingScheme
+                  ? tr('Edit Welfare Scheme', 'योजना संपादित करा')
+                  : tr('Add Welfare Scheme', 'नवीन योजना जोडा')}
               </h3>
               <button
                 type="button"
@@ -282,81 +314,53 @@ export default function SchemesAdminPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4 mt-4 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Scheme Title (English)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.title?.en || ''}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        title: { ...formData.title, en: e.target.value } as any,
-                      })
-                    }
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    योजनेचे नाव (मराठी)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.title?.mr || ''}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        title: { ...formData.title, mr: e.target.value } as any,
-                      })
-                    }
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm"
-                  />
-                </div>
-              </div>
+              <BilingualField
+                value={formData.title}
+                onChange={(next) => setFormData((prev) => ({ ...prev, title: next }))}
+                enLabel="Scheme Title (English)"
+                mrLabel="योजनेचे नाव (मराठी)"
+                requiredEn
+                requiredMr
+              />
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Category
+                    {tr('Category', 'वर्ग')}
                   </label>
                   <select
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
                     className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
                   >
-                    <option value="agriculture">Agriculture (कृषी)</option>
-                    <option value="housing">Housing (घरकुल)</option>
-                    <option value="women_child">Women & Child (महिला व बाल)</option>
-                    <option value="health">Healthcare (आरोग्य)</option>
-                    <option value="education">Education (शिक्षण)</option>
-                    <option value="social_welfare">Social Welfare (समाजकल्याण)</option>
-                    <option value="employment">Employment (रोजगार)</option>
+                    <option value="agriculture">कृषी (Agriculture)</option>
+                    <option value="housing">घरकुल (Housing)</option>
+                    <option value="women_child">महिला व बाल (Women & Child)</option>
+                    <option value="health">आरोग्य (Healthcare)</option>
+                    <option value="education">शिक्षण (Education)</option>
+                    <option value="social_welfare">समाजकल्याण (Social Welfare)</option>
+                    <option value="employment">रोजगार (Employment)</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Sponsor Government
+                    {tr('Sponsor Government', 'प्रायोजक शासन')}
                   </label>
                   <select
                     value={formData.sponsor}
                     onChange={(e) => setFormData({ ...formData, sponsor: e.target.value as any })}
                     className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
                   >
-                    <option value="central">Central Govt (केंद्र शासन)</option>
-                    <option value="state">State Govt (महाराष्ट्र शासन)</option>
-                    <option value="panchayat">Gram Panchayat (ग्रामपंचायत)</option>
+                    <option value="central">केंद्र शासन (Central Govt)</option>
+                    <option value="state">महाराष्ट्र शासन (State Govt)</option>
+                    <option value="panchayat">ग्रामपंचायत (Gram Panchayat)</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Display Order
+                    {tr('Display Order', 'प्रदर्शन क्रम')}
                   </label>
                   <input
                     type="number"
@@ -369,89 +373,35 @@ export default function SchemesAdminPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Short Description (English)
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={formData.shortDescription?.en || ''}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        shortDescription: { ...formData.shortDescription, en: e.target.value } as any,
-                      })
-                    }
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    थोडक्यात वर्णन (मराठी)
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={formData.shortDescription?.mr || ''}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        shortDescription: { ...formData.shortDescription, mr: e.target.value } as any,
-                      })
-                    }
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
-                  />
-                </div>
-              </div>
+              <BilingualField
+                type="textarea"
+                rows={2}
+                value={formData.shortDescription}
+                onChange={(next) => setFormData((prev) => ({ ...prev, shortDescription: next }))}
+                enLabel="Short Description (English)"
+                mrLabel="थोडक्यात वर्णन (मराठी)"
+              />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Benefits & Subsidy (English)
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.benefits?.en || ''}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        benefits: { ...formData.benefits, en: e.target.value } as any,
-                      })
-                    }
-                    placeholder="e.g. ₹1,20,000 in 3 installments"
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    मिळणारे लाभ (मराठी)
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.benefits?.mr || ''}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        benefits: { ...formData.benefits, mr: e.target.value } as any,
-                      })
-                    }
-                    placeholder="उदा. ३ हप्त्यांत थेट ₹१,२०,०००"
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
-                  />
-                </div>
-              </div>
+              <BilingualField
+                value={formData.benefits}
+                onChange={(next) => setFormData((prev) => ({ ...prev, benefits: next }))}
+                enLabel="Benefits & Subsidy (English)"
+                mrLabel="मिळणारे लाभ (मराठी)"
+                enPlaceholder="e.g. ₹1,20,000 in 3 installments"
+                mrPlaceholder="उदा. ३ हप्त्यांत थेट ₹१,२०,०००"
+              />
 
               {/* Required Docs builder */}
               <div className="space-y-2">
                 <label className="block font-bold text-slate-700 uppercase tracking-wider">
-                  Required Documents Checklist
+                  {tr('Required Documents Checklist', 'आवश्यक कागदपत्रांची यादी')}
                 </label>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={docInput}
                     onChange={(e) => setDocInput(e.target.value)}
-                    placeholder="e.g. Aadhaar Card, 7/12 Extract..."
+                    placeholder={tr('e.g. Aadhaar Card, 7/12 Extract...', 'उदा. आधार कार्ड, ७/१२ उतारा...')}
                     className="flex-1 p-2 bg-slate-50 border border-slate-300 rounded-lg"
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
@@ -465,7 +415,7 @@ export default function SchemesAdminPage() {
                     onClick={addDoc}
                     className="px-3 py-2 bg-slate-800 text-white font-bold rounded-lg hover:bg-slate-700"
                   >
-                    Add
+                    {tr('Add', 'जोडा')}
                   </button>
                 </div>
                 <div className="flex flex-wrap gap-1.5 pt-1">
@@ -489,7 +439,7 @@ export default function SchemesAdminPage() {
 
               <div>
                 <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Online Application URL (Optional)
+                  {tr('Online Application URL (Optional)', 'ऑनलाईन अर्ज लिंक (ऐच्छिक)')}
                 </label>
                 <input
                   type="text"
@@ -506,13 +456,13 @@ export default function SchemesAdminPage() {
                   onClick={() => setModalOpen(false)}
                   className="px-4 py-2 border border-slate-300 text-slate-700 font-semibold rounded-lg hover:bg-slate-50"
                 >
-                  Cancel
+                  {tr('Cancel', 'रद्द करा')}
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow-xs"
+                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-xs"
                 >
-                  Save Scheme
+                  {tr('Save Scheme', 'योजना जतन करा')}
                 </button>
               </div>
             </form>
@@ -520,6 +470,14 @@ export default function SchemesAdminPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function SchemesAdminPage() {
+  return (
+    <ModuleGuard moduleKey="schemes">
+      <SchemesAdminContent />
+    </ModuleGuard>
   );
 }
 

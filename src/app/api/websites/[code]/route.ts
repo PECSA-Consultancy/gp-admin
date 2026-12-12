@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuthUser } from '@/lib/auth';
+import { getAuthUser, resolveAuthorizedContext } from '@/lib/auth';
 import { getWebsiteByCode, saveWebsite, deleteWebsite } from '@/lib/db';
 
 export async function GET(
@@ -30,8 +30,8 @@ export async function PUT(
 ) {
   try {
     const { code } = await params;
-    const user = await getAuthUser(req);
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const { user, errorResponse } = await resolveAuthorizedContext(req, 'settings');
+    if (errorResponse || !user) return errorResponse || NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     if (user.role === 'admin' && user.siteCode?.toLowerCase() !== code.toLowerCase()) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });

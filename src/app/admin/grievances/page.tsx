@@ -1,29 +1,70 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAdmin } from '@/context/AdminContext';
 import { GrievanceData } from '@/types';
+import { ModuleGuard, PageHeader } from '@/components/layout/PageHeader';
+import { COMMON_CATEGORY_LABELS, labelOf } from '@/lib/i18n';
 import {
-  MessageSquareWarning,
   CheckCircle2,
-  Clock,
   Phone,
   Mail,
   User,
   RefreshCw,
   Search,
-  Filter,
+  LayoutGrid,
+  List,
+  ArrowRight,
+  Clock,
+  X,
 } from 'lucide-react';
 
-export default function GrievancesAdminPage() {
-  const { selectedSiteCode, activeWebsite } = useAdmin();
+type GrievanceStatus = 'pending' | 'in_progress' | 'resolved' | 'rejected';
+
+const KANBAN_COLUMNS: {
+  key: GrievanceStatus;
+  headerBg: string;
+  badgeBg: string;
+}[] = [
+  {
+    key: 'pending',
+    headerBg: 'bg-rose-50 border-rose-200 text-rose-800',
+    badgeBg: 'bg-rose-600 text-white',
+  },
+  {
+    key: 'in_progress',
+    headerBg: 'bg-amber-50 border-amber-200 text-amber-800',
+    badgeBg: 'bg-amber-600 text-white',
+  },
+  {
+    key: 'resolved',
+    headerBg: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+    badgeBg: 'bg-emerald-600 text-white',
+  },
+  {
+    key: 'rejected',
+    headerBg: 'bg-slate-100 border-slate-200 text-slate-700',
+    badgeBg: 'bg-slate-600 text-white',
+  },
+];
+
+function GrievancesAdminContent() {
+  const { selectedSiteCode, activeWebsite, languagePreview, tr, isMr } = useAdmin();
+  const gpDisplayName = isMr
+    ? activeWebsite?.marathiName || activeWebsite?.domain || selectedSiteCode
+    : activeWebsite?.domain || selectedSiteCode;
   const [grievances, setGrievances] = useState<GrievanceData[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [viewMode, setViewMode] = useState<'kanban' | 'list'>('kanban');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [remarkTarget, setRemarkTarget] = useState<{
+    item: GrievanceData;
+    nextStatus: GrievanceStatus;
+  } | null>(null);
+  const [remarkText, setRemarkText] = useState('');
 
-  const fetchGrievances = async () => {
+  const fetchGrievances = useCallback(async () => {
     if (!selectedSiteCode) return;
     setLoading(true);
     try {
@@ -37,15 +78,18 @@ export default function GrievancesAdminPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedSiteCode]);
 
   useEffect(() => {
-    fetchGrievances();
-  }, [selectedSiteCode]);
+    const t = setTimeout(() => {
+      void fetchGrievances();
+    }, 0);
+    return () => clearTimeout(t);
+  }, [fetchGrievances]);
 
   const handleUpdateStatus = async (
     id: string,
-    newStatus: 'pending' | 'in_progress' | 'resolved' | 'rejected',
+    newStatus: GrievanceStatus,
     adminRemark?: string
   ) => {
     setUpdatingId(id);
@@ -56,7 +100,7 @@ export default function GrievancesAdminPage() {
         body: JSON.stringify({ status: newStatus, adminRemark }),
       });
       if (res.ok) {
-        fetchGrievances();
+        await fetchGrievances();
       }
     } catch (e) {
       console.error(e);
@@ -65,195 +109,364 @@ export default function GrievancesAdminPage() {
     }
   };
 
+  const openRemarkModal = (item: GrievanceData, nextStatus: GrievanceStatus) => {
+    setRemarkTarget({ item, nextStatus });
+    setRemarkText(
+      item.adminRemark ||
+        (nextStatus === 'resolved'
+          ? tr(
+              'Issue inspected and resolved by Gram Panchayat team.',
+              'तक्रारीची तपासणी करून ग्रामपंचायत पथकामार्फत निराकरण करण्यात आले.'
+            )
+          : tr(
+              'Reviewed by Gram Panchayat administration.',
+              'ग्रामपंचायत प्रशासनामार्फत तपासणी करण्यात आली.'
+            ))
+    );
+  };
+
+  const submitRemark = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!remarkTarget?.item._id) return;
+    await handleUpdateStatus(remarkTarget.item._id, remarkTarget.nextStatus, remarkText);
+    setRemarkTarget(null);
+  };
+
   const filtered = grievances.filter((g) => {
-    if (statusFilter !== 'all' && g.status !== statusFilter) return false;
     const q = search.toLowerCase();
     return (
       g.citizenName.toLowerCase().includes(q) ||
       g.subject.toLowerCase().includes(q) ||
-      g.mobile.includes(q)
+      g.mobile.includes(q) ||
+      g.category.toLowerCase().includes(q)
     );
   });
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
-            <MessageSquareWarning className="w-6 h-6 text-rose-600" />
-            Citizen Grievances & Inquiries Inbox (तक्रार निवारण)
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Real-time citizen submissions, problem reports, and feedback submitted on{' '}
-            <strong className="text-slate-800">{activeWebsite?.domain}</strong>.
-          </p>
-        </div>
+      <PageHeader
+        badge={tr('MODULE 1: WEBSITE ADMINISTRATION', 'विभाग १: वेबसाइट प्रशासन')}
+        badgeTone="rose"
+        title={tr('Unified Citizen Grievance Redressal', 'एकत्रित नागरिक तक्रार निवारण')}
+        subtitle={tr(
+          `Track, assign, and resolve citizen inquiries submitted on ${gpDisplayName}.`,
+          `${gpDisplayName} वर नोंदवलेल्या नागरिकांच्या तक्रारींचा मागोवा घ्या व निवारण करा.`
+        )}
+        actions={
+          <div className="flex items-center gap-2">
+            <div className="flex items-center bg-white p-0.5 rounded-xl border border-slate-200 text-xs">
+              <button
+                type="button"
+                onClick={() => setViewMode('kanban')}
+                className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-colors ${
+                  viewMode === 'kanban'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span>{tr('Kanban', 'कानबान बोर्ड')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-colors ${
+                  viewMode === 'list'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <List className="w-3.5 h-3.5" />
+                <span>{tr('List', 'यादी')}</span>
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={fetchGrievances}
+              disabled={loading}
+              className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl border border-slate-200 flex items-center gap-1.5 shadow-xs"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>{tr('Refresh', 'रिफ्रेश')}</span>
+            </button>
+          </div>
+        }
+      />
 
-        <button
-          type="button"
-          onClick={fetchGrievances}
-          disabled={loading}
-          className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl flex items-center gap-2 transition-colors self-start"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>Refresh Inbox</span>
-        </button>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
+      {/* Search Bar */}
+      <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+          <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by citizen name, mobile, or subject..."
-            className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:ring-2 focus:ring-emerald-500"
+            placeholder={tr(
+              'Search by citizen name, mobile, category, or subject...',
+              'नागरिकाचे नाव, मोबाईल, प्रकार किंवा विषयाने शोधा...'
+            )}
+            className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
           />
         </div>
-
-        <div className="flex items-center gap-1 text-xs">
-          <span className="text-slate-500 font-semibold mr-1">Filter:</span>
-          {['all', 'pending', 'in_progress', 'resolved'].map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded-lg font-semibold uppercase text-[11px] transition-colors ${
-                statusFilter === st
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              {st.replace('_', ' ')}
-            </button>
-          ))}
+        <div className="flex items-center gap-2 text-xs text-slate-500 font-semibold">
+          <Clock className="w-3.5 h-3.5 text-blue-600" />
+          <span>
+            {filtered.length} {tr('Citizen Tickets', 'नागरिक तक्रारी')}
+          </span>
         </div>
       </div>
 
-      {/* Grievance Items */}
       {loading ? (
         <div className="p-12 text-center bg-white rounded-xl border border-slate-200">
-          <RefreshCw className="w-6 h-6 text-emerald-600 animate-spin mx-auto mb-2" />
-          <p className="text-xs text-slate-500">Loading citizen grievances...</p>
+          <RefreshCw className="w-6 h-6 text-blue-600 animate-spin mx-auto mb-2" />
+          <p className="text-xs text-slate-500">
+            {tr('Loading citizen grievances...', 'नागरिकांच्या तक्रारी लोड होत आहेत...')}
+          </p>
+        </div>
+      ) : viewMode === 'kanban' ? (
+        /* 4-Column ERP Kanban Board */
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+          {KANBAN_COLUMNS.map((col) => {
+            const colItems = filtered.filter((g) => g.status === col.key);
+            return (
+              <div
+                key={col.key}
+                className="bg-slate-100/80 rounded-xl border border-slate-200 p-3 space-y-3 min-h-[260px]"
+              >
+                <div
+                  className={`px-3 py-2 rounded-lg border flex items-center justify-between ${col.headerBg}`}
+                >
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider">
+                    {labelOf(COMMON_CATEGORY_LABELS.grievanceStatus, col.key, languagePreview)}
+                  </span>
+                  <span
+                    className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${col.badgeBg}`}
+                  >
+                    {colItems.length}
+                  </span>
+                </div>
+
+                {colItems.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-slate-400 border border-dashed border-slate-300 rounded-lg bg-white/50">
+                    {tr('No tickets', 'तक्रारी नाहीत')}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {colItems.map((g) => (
+                      <div
+                        key={g._id}
+                        className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-2.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                            {labelOf(COMMON_CATEGORY_LABELS.grievanceCategory, g.category, languagePreview)}
+                          </span>
+                          <span className="text-[10px] font-mono text-slate-400">
+                            #{g._id?.slice(-6)}
+                          </span>
+                        </div>
+
+                        <h3 className="font-bold text-slate-900 text-xs leading-snug">
+                          {g.subject}
+                        </h3>
+                        <p className="text-[11px] text-slate-600 line-clamp-3 leading-relaxed">
+                          {g.description}
+                        </p>
+
+                        <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-600 space-y-1">
+                          <p className="font-bold text-slate-800 flex items-center gap-1.5">
+                            <User className="w-3 h-3 text-slate-400" />
+                            <span>{g.citizenName}</span>
+                            {g.wardNumber && (
+                              <span className="text-slate-400 font-normal">
+                                ({tr('Ward', 'वॉर्ड')} {g.wardNumber})
+                              </span>
+                            )}
+                          </p>
+                          <p className="flex items-center gap-1.5 font-mono">
+                            <Phone className="w-3 h-3 text-slate-400" />
+                            <span>{g.mobile}</span>
+                          </p>
+                        </div>
+
+                        {g.adminRemark && (
+                          <p className="text-[11px] bg-slate-50 p-2 rounded-lg border border-slate-200 text-slate-600 italic">
+                            &quot;{g.adminRemark}&quot;
+                          </p>
+                        )}
+
+                        <div className="pt-2 flex flex-wrap gap-1.5">
+                          {g.status === 'pending' && (
+                            <button
+                              type="button"
+                              disabled={updatingId === g._id}
+                              onClick={() => handleUpdateStatus(g._id!, 'in_progress')}
+                              className="flex-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold flex items-center justify-center gap-1"
+                            >
+                              <span>{tr('Start Review', 'तपासणी सुरू करा')}</span>
+                              <ArrowRight className="w-3 h-3" />
+                            </button>
+                          )}
+                          {(g.status === 'pending' || g.status === 'in_progress') && (
+                            <button
+                              type="button"
+                              disabled={updatingId === g._id}
+                              onClick={() => openRemarkModal(g, 'resolved')}
+                              className="flex-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
+                            >
+                              {tr('Resolve', 'निकाली काढा')}
+                            </button>
+                          )}
+                          {g.status === 'in_progress' && (
+                            <button
+                              type="button"
+                              disabled={updatingId === g._id}
+                              onClick={() => openRemarkModal(g, 'rejected')}
+                              className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold"
+                            >
+                              {tr('Close', 'बंद करा')}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       ) : filtered.length === 0 ? (
         <div className="p-12 text-center bg-white rounded-xl border border-dashed border-slate-300">
           <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto mb-3" />
-          <p className="text-sm font-semibold text-slate-700">No grievances found</p>
-          <p className="text-xs text-slate-400 mt-1">
-            All citizen inquiries have been processed or none match your filters.
+          <p className="text-sm font-semibold text-slate-700">
+            {tr('No grievances found', 'कोणत्याही तक्रारी आढळल्या नाहीत')}
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {filtered.map((g) => (
             <div
               key={g._id}
-              className={`bg-white rounded-xl border p-5 transition-all shadow-xs ${
-                g.status === 'pending'
-                  ? 'border-amber-300 ring-1 ring-amber-300/30'
-                  : g.status === 'resolved'
-                  ? 'border-emerald-200 bg-emerald-50/10'
-                  : 'border-slate-200'
-              }`}
+              className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs flex flex-col sm:flex-row sm:items-start justify-between gap-4"
             >
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                      {g.category}
-                    </span>
-                    <span
-                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
-                        g.status === 'pending'
-                          ? 'bg-red-100 text-red-800'
-                          : g.status === 'in_progress'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-emerald-100 text-emerald-800'
-                      }`}
-                    >
-                      {g.status.replace('_', ' ')}
-                    </span>
-                    <span className="text-[11px] text-slate-400 font-mono">
-                      Ref #{g._id?.slice(-6)}
-                    </span>
-                  </div>
-
-                  <h3 className="font-bold text-slate-900 text-base">{g.subject}</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed pt-1">{g.description}</p>
-                </div>
-
-                {/* Citizen Details */}
-                <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-1 sm:w-64 shrink-0">
-                  <p className="font-bold text-slate-900 flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-slate-500" />
-                    <span>{g.citizenName}</span>
-                    {g.wardNumber && (
-                      <span className="text-[10px] text-slate-400 font-normal">
-                        (Ward {g.wardNumber})
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-slate-600 flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{g.mobile}</span>
-                  </p>
-                  {g.email && (
-                    <p className="text-slate-600 flex items-center gap-1.5 truncate">
-                      <Mail className="w-3.5 h-3.5 text-slate-400" />
-                      <span className="truncate">{g.email}</span>
-                    </p>
-                  )}
-                  {g.createdAt && (
-                    <p className="text-[10px] text-slate-400 pt-1 border-t border-slate-200">
-                      Received: {new Date(g.createdAt).toLocaleString()}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {/* Status Update Actions */}
-              <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <span className="text-slate-500 font-semibold">Change Status:</span>
-                  <button
-                    type="button"
-                    disabled={updatingId === g._id}
-                    onClick={() => handleUpdateStatus(g._id!, 'in_progress')}
-                    className="px-2.5 py-1 rounded bg-amber-50 text-amber-800 hover:bg-amber-100 font-medium border border-amber-200"
-                  >
-                    Mark In Progress
-                  </button>
-                  <button
-                    type="button"
-                    disabled={updatingId === g._id}
-                    onClick={() => {
-                      const remark = prompt('Enter resolution remarks / notes for the citizen:', g.adminRemark || 'Issue resolved by Gram Panchayat staff.');
-                      if (remark !== null) {
-                        handleUpdateStatus(g._id!, 'resolved', remark);
-                      }
-                    }}
-                    className="px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 hover:bg-emerald-100 font-medium border border-emerald-200"
-                  >
-                    Resolve Issue &rarr;
-                  </button>
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                    {labelOf(COMMON_CATEGORY_LABELS.grievanceCategory, g.category, languagePreview)}
+                  </span>
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                    {labelOf(COMMON_CATEGORY_LABELS.grievanceStatus, g.status, languagePreview)}
+                  </span>
                 </div>
-
+                <h3 className="font-bold text-slate-900 text-sm">{g.subject}</h3>
+                <p className="text-xs text-slate-600">{g.description}</p>
                 {g.adminRemark && (
-                  <p className="text-xs text-slate-600 italic">
-                    <strong className="text-slate-800 not-italic">Admin Remark:</strong>{' '}
-                    &quot;{g.adminRemark}&quot;
+                  <p className="text-xs text-slate-500 italic">
+                    {tr('Remark:', 'शेरा:')} &quot;{g.adminRemark}&quot;
                   </p>
                 )}
               </div>
+
+              <div className="flex flex-col items-end gap-2 shrink-0 text-xs">
+                <div className="text-right text-slate-600">
+                  <p className="font-bold text-slate-900">{g.citizenName}</p>
+                  <p className="font-mono">{g.mobile}</p>
+                  {g.email && (
+                    <p className="flex items-center gap-1 justify-end text-[11px]">
+                      <Mail className="w-3 h-3" />
+                      {g.email}
+                    </p>
+                  )}
+                </div>
+                <div className="flex gap-1.5">
+                  {g.status === 'pending' && (
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateStatus(g._id!, 'in_progress')}
+                      className="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-bold"
+                    >
+                      {tr('Start Review', 'तपासणी सुरू करा')}
+                    </button>
+                  )}
+                  {g.status !== 'resolved' && (
+                    <button
+                      type="button"
+                      onClick={() => openRemarkModal(g, 'resolved')}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold"
+                    >
+                      {tr('Resolve', 'निकाली काढा')}
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Resolution Remark Modal */}
+      {remarkTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="font-extrabold text-slate-900 text-sm">
+                {tr('Update Ticket Status', 'तक्रार स्थिती अद्ययावत करा')} (
+                {labelOf(
+                  COMMON_CATEGORY_LABELS.grievanceStatus,
+                  remarkTarget.nextStatus,
+                  languagePreview
+                )}
+                )
+              </h3>
+              <button
+                type="button"
+                onClick={() => setRemarkTarget(null)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={submitRemark} className="space-y-4 mt-4 text-xs">
+              <div>
+                <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  {tr('Admin Resolution Remark', 'प्रशासकीय कार्यवाही शेरा')}
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={remarkText}
+                  onChange={(e) => setRemarkText(e.target.value)}
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRemarkTarget(null)}
+                  className="px-4 py-2 border border-slate-300 rounded-lg font-semibold text-slate-700"
+                >
+                  {tr('Cancel', 'रद्द करा')}
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg"
+                >
+                  {tr('Confirm Update', 'स्थिती जतन करा')}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>
   );
 }
 
+export default function GrievancesAdminPage() {
+  return (
+    <ModuleGuard moduleKey="grievances">
+      <GrievancesAdminContent />
+    </ModuleGuard>
+  );
+}

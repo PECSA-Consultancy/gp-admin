@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { getAuthUser } from '@/lib/auth';
 import { saveUser, deleteUser, getUserById } from '@/lib/db';
+import { resolveUserModules } from '@/lib/modules';
 
 export async function PUT(
   req: NextRequest,
@@ -23,17 +24,28 @@ export async function PUT(
       updatedPassword = await bcrypt.hash(body.password, 10);
     }
 
+    const nextRole = body.role || existing.role;
     const updated = await saveUser({
       ...existing,
       ...body,
       _id: id,
+      role: nextRole,
+      designationLabel:
+        body.designationLabel !== undefined
+          ? body.designationLabel
+          : existing.designationLabel || (nextRole === 'superadmin' ? 'Super Admin' : 'Website Admin'),
+      allowedModules: resolveUserModules(
+        nextRole,
+        body.allowedModules !== undefined ? body.allowedModules : existing.allowedModules
+      ),
       password: updatedPassword,
-      siteCode: body.role === 'superadmin' ? null : body.siteCode,
+      siteCode: nextRole === 'superadmin' ? null : body.siteCode ?? existing.siteCode,
     });
 
     return NextResponse.json({ success: true, user: updated });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Server error';
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
 
@@ -57,8 +69,9 @@ export async function DELETE(
     if (!success) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Server error';
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
 

@@ -3,6 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import { useAdmin } from '@/context/AdminContext';
 import { GalleryItemData } from '@/types';
+import { ModuleGuard, PageHeader } from '@/components/layout/PageHeader';
+import { BilingualField } from '@/components/ui/BilingualField';
+import { COMMON_CATEGORY_LABELS, labelOf } from '@/lib/i18n';
+import { ensureBilingual } from '@/lib/translateClient';
 import {
   Image as ImageIcon,
   Plus,
@@ -13,8 +17,11 @@ import {
   ExternalLink,
 } from 'lucide-react';
 
-export default function GalleryAdminPage() {
-  const { selectedSiteCode, activeWebsite, languagePreview } = useAdmin();
+function GalleryAdminContent() {
+  const { selectedSiteCode, activeWebsite, languagePreview, tr, isMr } = useAdmin();
+  const gpDisplayName = isMr
+    ? activeWebsite?.marathiName || activeWebsite?.name || selectedSiteCode
+    : activeWebsite?.name || selectedSiteCode;
   const [gallery, setGallery] = useState<GalleryItemData[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -67,7 +74,11 @@ export default function GalleryAdminPage() {
   };
 
   const handleDelete = async (id?: string) => {
-    if (!id || !confirm('Are you sure you want to remove this photo?')) return;
+    if (
+      !id ||
+      !confirm(tr('Are you sure you want to remove this photo?', 'हे छायाचित्र नक्की हटवायचे आहे का?'))
+    )
+      return;
     try {
       const res = await fetch(`/api/gallery/${id}?siteCode=${selectedSiteCode}`, {
         method: 'DELETE',
@@ -81,6 +92,8 @@ export default function GalleryAdminPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const title = await ensureBilingual(formData.title, languagePreview);
+
       const url = editingItem?._id
         ? `/api/gallery/${editingItem._id}?siteCode=${selectedSiteCode}`
         : `/api/gallery?siteCode=${selectedSiteCode}`;
@@ -89,7 +102,7 @@ export default function GalleryAdminPage() {
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, siteCode: selectedSiteCode }),
+        body: JSON.stringify({ ...formData, title, siteCode: selectedSiteCode }),
       });
 
       if (res.ok) {
@@ -106,39 +119,40 @@ export default function GalleryAdminPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
-            <ImageIcon className="w-6 h-6 text-emerald-600" />
-            Photo Gallery (छायाचित्र दालन)
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Showcase village development works, cultural festivals, and events for{' '}
-            <strong className="text-slate-800">{activeWebsite?.name}</strong>.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleOpenAdd}
-          className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center gap-2 shadow-xs transition-colors shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Upload / Add Photo</span>
-        </button>
-      </div>
+      <PageHeader
+        badge={tr('MODULE 1: WEBSITE ADMINISTRATION', 'विभाग १: वेबसाइट प्रशासन')}
+        badgeTone="blue"
+        title={tr('Visual Development Project Album', 'गावातील विकासकामे व छायाचित्र दालन')}
+        subtitle={tr(
+          `Showcase village development works, schools, and community events for ${gpDisplayName}.`,
+          `${gpDisplayName} मधील विकासकामे, शाळा आणि सामाजिक उपक्रमांची छायाचित्रे प्रदर्शित करा.`
+        )}
+        actions={
+          <button
+            type="button"
+            onClick={handleOpenAdd}
+            className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl flex items-center gap-2 shadow-xs transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{tr('Upload / Add Photo', 'नवीन छायाचित्र जोडा')}</span>
+          </button>
+        }
+      />
 
       {/* Grid of Photos */}
       {loading ? (
         <div className="p-12 text-center bg-white rounded-xl border border-slate-200">
           <RefreshCw className="w-6 h-6 text-emerald-600 animate-spin mx-auto mb-2" />
-          <p className="text-xs text-slate-500">Loading gallery photos...</p>
+          <p className="text-xs text-slate-500">
+            {tr('Loading gallery photos...', 'छायाचित्रे लोड होत आहेत...')}
+          </p>
         </div>
       ) : gallery.length === 0 ? (
         <div className="p-12 text-center bg-white rounded-xl border border-dashed border-slate-300">
           <ImageIcon className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-          <p className="text-sm font-semibold text-slate-700">No photos added yet</p>
+          <p className="text-sm font-semibold text-slate-700">
+            {tr('No photos added yet', 'अद्याप कोणतीही छायाचित्रे जोडलेली नाहीत')}
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -155,7 +169,7 @@ export default function GalleryAdminPage() {
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                   <span className="absolute top-2 left-2 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-black/60 text-white backdrop-blur-xs">
-                    {g.category}
+                    {labelOf(COMMON_CATEGORY_LABELS.galleryCategory, g.category, languagePreview)}
                   </span>
                 </div>
 
@@ -197,7 +211,9 @@ export default function GalleryAdminPage() {
           <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto border border-slate-200">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <h3 className="font-bold text-slate-900 text-base">
-                {editingItem ? 'Edit Photo Details' : 'Add Photo to Gallery'}
+                {editingItem
+                  ? tr('Edit Photo Details', 'छायाचित्र तपशील संपादित करा')
+                  : tr('Add Photo to Gallery', 'दालनात नवीन छायाचित्र जोडा')}
               </h3>
               <button
                 type="button"
@@ -211,7 +227,7 @@ export default function GalleryAdminPage() {
             <form onSubmit={handleSubmit} className="space-y-4 mt-4 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Photo URL
+                  {tr('Photo URL', 'छायाचित्र लिंक (URL)')}
                 </label>
                 <input
                   type="text"
@@ -232,67 +248,39 @@ export default function GalleryAdminPage() {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Caption (English)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.title?.en || ''}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        title: { ...formData.title, en: e.target.value } as any,
-                      })
-                    }
-                    placeholder="Photo caption in English"
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    मथळा / शीर्षक (मराठी)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.title?.mr || ''}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        title: { ...formData.title, mr: e.target.value } as any,
-                      })
-                    }
-                    placeholder="छायाचित्राचे नाव मराठीत"
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
-                  />
-                </div>
-              </div>
+              <BilingualField
+                value={formData.title}
+                onChange={(next) => setFormData((prev) => ({ ...prev, title: next }))}
+                enLabel="Caption (English)"
+                mrLabel="मथळा / शीर्षक (मराठी)"
+                enPlaceholder="Photo caption in English"
+                mrPlaceholder="छायाचित्राचे नाव मराठीत"
+                requiredEn
+                requiredMr
+              />
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Album Category
+                    {tr('Album Category', 'अल्बम वर्ग')}
                   </label>
                   <select
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
                     className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
                   >
-                    <option value="development">Development (विकासकामे)</option>
-                    <option value="festivals">Festivals (सण व उत्सव)</option>
-                    <option value="swachhata">Swachhata (स्वच्छता अभियान)</option>
-                    <option value="events">Events (कार्यक्रम)</option>
-                    <option value="heritage">Heritage (वारसा)</option>
-                    <option value="general">General (इतर)</option>
+                    <option value="development">विकासकामे (Development)</option>
+                    <option value="festivals">सण व उत्सव (Festivals)</option>
+                    <option value="swachhata">स्वच्छता अभियान (Swachhata)</option>
+                    <option value="events">कार्यक्रम (Events)</option>
+                    <option value="heritage">वारसा (Heritage)</option>
+                    <option value="general">इतर (General)</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Date of Event
+                    {tr('Date of Event', 'कार्यक्रम दिनांक')}
                   </label>
                   <input
                     type="date"
@@ -304,7 +292,7 @@ export default function GalleryAdminPage() {
 
                 <div>
                   <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Order
+                    {tr('Order', 'क्रम')}
                   </label>
                   <input
                     type="number"
@@ -323,13 +311,13 @@ export default function GalleryAdminPage() {
                   onClick={() => setModalOpen(false)}
                   className="px-4 py-2 border border-slate-300 text-slate-700 font-semibold rounded-lg hover:bg-slate-50"
                 >
-                  Cancel
+                  {tr('Cancel', 'रद्द करा')}
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow-xs"
+                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-xs"
                 >
-                  Save Photo
+                  {tr('Save Photo', 'छायाचित्र जतन करा')}
                 </button>
               </div>
             </form>
@@ -337,6 +325,14 @@ export default function GalleryAdminPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function GalleryAdminPage() {
+  return (
+    <ModuleGuard moduleKey="gallery">
+      <GalleryAdminContent />
+    </ModuleGuard>
   );
 }
 

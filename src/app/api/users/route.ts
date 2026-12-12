@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { getAuthUser } from '@/lib/auth';
 import { getUsers, saveUser } from '@/lib/db';
+import { resolveUserModules } from '@/lib/modules';
 
 export async function GET(req: NextRequest) {
   try {
@@ -15,8 +16,9 @@ export async function GET(req: NextRequest) {
 
     const users = await getUsers();
     return NextResponse.json({ users });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Server error';
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
 
@@ -45,21 +47,26 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const role = body.role === 'superadmin' ? 'superadmin' : 'admin';
     const hashedPassword = await bcrypt.hash(body.password, 10);
     const created = await saveUser({
       name: body.name,
       username: body.username.toLowerCase().trim(),
       email: body.email.toLowerCase().trim(),
       password: hashedPassword,
-      role: body.role || 'admin',
-      siteCode: body.role === 'superadmin' ? null : body.siteCode,
+      role,
+      designationLabel:
+        body.designationLabel || (role === 'superadmin' ? 'Super Admin' : 'Website Admin'),
+      allowedModules: resolveUserModules(role, body.allowedModules),
+      siteCode: role === 'superadmin' ? null : body.siteCode,
       phone: body.phone || '',
       isActive: body.isActive !== undefined ? body.isActive : true,
     });
 
     return NextResponse.json({ success: true, user: created });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Server error';
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
 

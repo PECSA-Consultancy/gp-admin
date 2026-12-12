@@ -3,6 +3,9 @@
 import React, { useState, useEffect } from 'react';
 import { useAdmin } from '@/context/AdminContext';
 import { WebsiteData } from '@/types';
+import { ModuleGuard, PageHeader } from '@/components/layout/PageHeader';
+import { BilingualField } from '@/components/ui/BilingualField';
+import { ensureBilingual } from '@/lib/translateClient';
 import {
   SlidersHorizontal,
   Save,
@@ -13,8 +16,8 @@ import {
   Share2,
 } from 'lucide-react';
 
-export default function WebsiteSettingsPage() {
-  const { selectedSiteCode, activeWebsite, refreshWebsites } = useAdmin();
+function WebsiteSettingsContent() {
+  const { selectedSiteCode, activeWebsite, refreshWebsites, languagePreview, tr } = useAdmin();
   const [formData, setFormData] = useState<Partial<WebsiteData>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -31,10 +34,23 @@ export default function WebsiteSettingsPage() {
     e.preventDefault();
     setSaving(true);
     try {
+      const [gpNames, officeAddress] = await Promise.all([
+        ensureBilingual(
+          { en: formData.name || '', mr: formData.marathiName || '' },
+          languagePreview
+        ),
+        ensureBilingual(formData.officeAddress, languagePreview),
+      ]);
+
       const res = await fetch(`/api/websites/${selectedSiteCode}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          name: gpNames.en || gpNames.mr,
+          marathiName: gpNames.mr || gpNames.en,
+          officeAddress,
+        }),
       });
 
       if (!res.ok) {
@@ -43,7 +59,9 @@ export default function WebsiteSettingsPage() {
       }
 
       await refreshWebsites();
-      setToast('Website profile updated successfully!');
+      setToast(
+        tr('Website profile updated successfully!', 'ग्रामपंचायत माहिती यशस्वीरित्या अद्ययावत झाली!')
+      );
       setTimeout(() => setToast(null), 3000);
     } catch (err: any) {
       alert(err.message);
@@ -56,7 +74,9 @@ export default function WebsiteSettingsPage() {
     return (
       <div className="p-12 text-center bg-white rounded-xl border border-slate-200">
         <RefreshCw className="w-6 h-6 text-emerald-600 animate-spin mx-auto mb-2" />
-        <p className="text-xs text-slate-500 font-medium">Loading settings...</p>
+        <p className="text-xs text-slate-500 font-medium">
+          {tr('Loading settings...', 'माहिती लोड होत आहे...')}
+        </p>
       </div>
     );
   }
@@ -71,68 +91,50 @@ export default function WebsiteSettingsPage() {
         </div>
       )}
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
-            <SlidersHorizontal className="w-6 h-6 text-emerald-600" />
-            Website Profile & Identity
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            General metadata, official names, office address, and social links for{' '}
-            <strong className="text-slate-800">{activeWebsite?.domain}</strong>.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleSubmit}
-          disabled={saving}
-          className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center gap-2 shadow-xs transition-colors shrink-0 disabled:opacity-50"
-        >
-          {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          <span>Save Profile Changes</span>
-        </button>
-      </div>
+      <PageHeader
+        badge={tr('MODULE 1: WEBSITE ADMINISTRATION', 'विभाग १: वेबसाइट प्रशासन')}
+        badgeTone="blue"
+        title={tr('Panchayat Bhavan Directory & Portal Profile', 'ग्रामपंचायत कार्यालय व पोर्टल माहिती')}
+        subtitle={tr(
+          `General metadata, official names, office address, and social links for ${activeWebsite?.domain || selectedSiteCode}.`,
+          `${activeWebsite?.domain || selectedSiteCode} साठी अधिकृत नाव, कार्यालय पत्ता, संपर्क व सामाजिक दुवे अद्ययावत करा.`
+        )}
+        actions={
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={saving}
+            className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl flex items-center gap-2 shadow-xs transition-colors disabled:opacity-50"
+          >
+            {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            <span>{tr('Apply Updates', 'बदल जतन करा')}</span>
+          </button>
+        }
+      />
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Core Names */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
           <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider border-b border-slate-100 pb-2">
-            Gram Panchayat Official Name
+            {tr('Gram Panchayat Official Name', 'ग्रामपंचायतीचे अधिकृत नाव')}
           </h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Name (English)
-              </label>
-              <input
-                type="text"
-                required
-                value={formData.name || ''}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                नाव (मराठी)
-              </label>
-              <input
-                type="text"
-                required
-                value={formData.marathiName || ''}
-                onChange={(e) => setFormData({ ...formData, marathiName: e.target.value })}
-                className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white"
-              />
-            </div>
-          </div>
+          <BilingualField
+            key={selectedSiteCode || 'gp-name'}
+            value={{ en: formData.name || '', mr: formData.marathiName || '' }}
+            onChange={(next) =>
+              setFormData((prev) => ({ ...prev, name: next.en, marathiName: next.mr }))
+            }
+            enLabel="Name (English)"
+            mrLabel="नाव (मराठी)"
+            requiredEn
+            requiredMr
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Domain Name
+                {tr('Domain Name', 'डोमेन नाव')}
               </label>
               <input
                 type="text"
@@ -144,7 +146,7 @@ export default function WebsiteSettingsPage() {
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Site Code (Slug)
+                {tr('Site Code (Slug)', 'संकेतस्थळ कोड')}
               </label>
               <input
                 type="text"
@@ -155,7 +157,7 @@ export default function WebsiteSettingsPage() {
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                LGD Government Code
+                {tr('LGD Government Code', 'LGD शासन कोड')}
               </label>
               <input
                 type="text"
@@ -171,13 +173,13 @@ export default function WebsiteSettingsPage() {
         {/* Geographic Location */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
           <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider border-b border-slate-100 pb-2">
-            Jurisdiction & Location
+            {tr('Jurisdiction & Location', 'कार्यक्षेत्र व पत्ता')}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                District (जिल्हा)
+                {tr('District', 'जिल्हा')}
               </label>
               <input
                 type="text"
@@ -189,7 +191,7 @@ export default function WebsiteSettingsPage() {
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Taluka (तालुका)
+                {tr('Taluka', 'तालुका')}
               </label>
               <input
                 type="text"
@@ -201,7 +203,7 @@ export default function WebsiteSettingsPage() {
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                State (राज्य)
+                {tr('State', 'राज्य')}
               </label>
               <input
                 type="text"
@@ -213,7 +215,7 @@ export default function WebsiteSettingsPage() {
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Postal PIN Code
+                {tr('Postal PIN Code', 'पिन कोड')}
               </label>
               <input
                 type="text"
@@ -225,52 +227,29 @@ export default function WebsiteSettingsPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Office Address (English)
-              </label>
-              <textarea
-                rows={2}
-                value={formData.officeAddress?.en || ''}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    officeAddress: { ...formData.officeAddress, en: e.target.value } as any,
-                  })
-                }
-                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                कार्यालयाचा पत्ता (मराठी)
-              </label>
-              <textarea
-                rows={2}
-                value={formData.officeAddress?.mr || ''}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    officeAddress: { ...formData.officeAddress, mr: e.target.value } as any,
-                  })
-                }
-                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900"
-              />
-            </div>
+          <div className="pt-2">
+            <BilingualField
+              key={`${selectedSiteCode || 'gp'}-addr`}
+              type="textarea"
+              rows={2}
+              value={formData.officeAddress}
+              onChange={(next) => setFormData((prev) => ({ ...prev, officeAddress: next }))}
+              enLabel="Office Address (English)"
+              mrLabel="कार्यालयाचा पत्ता (मराठी)"
+            />
           </div>
         </div>
 
         {/* Contact Info & Socials */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
           <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider border-b border-slate-100 pb-2">
-            Contact Details & Social Media Links
+            {tr('Contact Details & Social Media Links', 'संपर्क तपशील व सामाजिक माध्यमे')}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Official Email
+                {tr('Official Email', 'अधिकृत ईमेल')}
               </label>
               <input
                 type="email"
@@ -281,7 +260,7 @@ export default function WebsiteSettingsPage() {
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Official Helpline Phone
+                {tr('Official Helpline Phone', 'अधिकृत संपर्क क्रमांक')}
               </label>
               <input
                 type="text"
@@ -295,7 +274,7 @@ export default function WebsiteSettingsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Facebook Page URL
+                {tr('Facebook Page URL', 'फेसबुक पेज लिंक')}
               </label>
               <input
                 type="text"
@@ -311,7 +290,7 @@ export default function WebsiteSettingsPage() {
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                WhatsApp Helpline Number
+                {tr('WhatsApp Helpline Number', 'व्हॉट्सॲप हेल्पलाईन क्रमांक')}
               </label>
               <input
                 type="text"
@@ -331,13 +310,13 @@ export default function WebsiteSettingsPage() {
         {/* Logos & Assets */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
           <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider border-b border-slate-100 pb-2">
-            Logos & Official Emblems
+            {tr('Logos & Official Emblems', 'लोगो व शासकीय बोधचिन्हे')}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Gram Panchayat Logo URL
+                {tr('Gram Panchayat Logo URL', 'ग्रामपंचायत लोगो लिंक')}
               </label>
               <input
                 type="text"
@@ -348,7 +327,7 @@ export default function WebsiteSettingsPage() {
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                State Emblem URL
+                {tr('State Emblem URL', 'राज्य बोधचिन्ह लिंक')}
               </label>
               <input
                 type="text"
@@ -364,14 +343,22 @@ export default function WebsiteSettingsPage() {
           <button
             type="submit"
             disabled={saving}
-            className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2"
+            className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2"
           >
             {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            <span>Save Profile Settings</span>
+            <span>{tr('Save Profile Settings', 'माहिती जतन करा')}</span>
           </button>
         </div>
       </form>
     </div>
+  );
+}
+
+export default function WebsiteSettingsPage() {
+  return (
+    <ModuleGuard moduleKey="settings">
+      <WebsiteSettingsContent />
+    </ModuleGuard>
   );
 }
 

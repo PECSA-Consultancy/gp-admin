@@ -1,7 +1,8 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { UserRole, WebsiteData } from '@/types';
+import { ModuleKey, UserRole, WebsiteData } from '@/types';
+import { hasModuleAccess } from '@/lib/modules';
 
 export interface AdminUser {
   id: string;
@@ -9,6 +10,8 @@ export interface AdminUser {
   username: string;
   email: string;
   role: UserRole;
+  designationLabel?: string;
+  allowedModules?: ModuleKey[];
   siteCode?: string | null;
 }
 
@@ -18,7 +21,10 @@ interface AdminContextType {
   selectedSiteCode: string;
   activeWebsite: WebsiteData | null;
   languagePreview: 'en' | 'mr';
+  isMr: boolean;
+  tr: (en: string, mr: string) => string;
   isLoading: boolean;
+  hasModule: (moduleKey: ModuleKey) => boolean;
   setUser: (user: AdminUser | null) => void;
   setSelectedSiteCode: (siteCode: string) => void;
   setLanguagePreview: (lang: 'en' | 'mr') => void;
@@ -32,13 +38,30 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AdminUser | null>(null);
   const [websites, setWebsites] = useState<WebsiteData[]>([]);
   const [selectedSiteCode, setSelectedSiteCodeState] = useState<string>('gpgankhaira');
-  const [languagePreview, setLanguagePreview] = useState<'en' | 'mr'>('mr'); // default to Marathi for GP
+  const [languagePreview, setLanguagePreviewState] = useState<'en' | 'mr'>('mr'); // default to Marathi for GP
   const [isLoading, setIsLoading] = useState(true);
+
+  const setLanguagePreview = (lang: 'en' | 'mr') => {
+    setLanguagePreviewState(lang);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('gp_admin_lang', lang);
+      document.documentElement.lang = lang === 'mr' ? 'mr' : 'en';
+    }
+  };
 
   const fetchSession = async () => {
     try {
       setIsLoading(true);
       const res = await fetch('/api/auth/me');
+      if (typeof window !== 'undefined') {
+        const savedLang = localStorage.getItem('gp_admin_lang');
+        if (savedLang === 'en' || savedLang === 'mr') {
+          setLanguagePreviewState(savedLang);
+          document.documentElement.lang = savedLang;
+        } else {
+          document.documentElement.lang = 'mr';
+        }
+      }
       if (res.ok) {
         const data = await res.json();
         setUser(data.user);
@@ -68,7 +91,10 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    fetchSession();
+    const t = setTimeout(() => {
+      void fetchSession();
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   const setSelectedSiteCode = (siteCode: string) => {
@@ -108,6 +134,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   };
 
   const activeWebsite = websites.find((w) => w.siteCode === selectedSiteCode) || websites[0] || null;
+  const hasModule = (moduleKey: ModuleKey) => hasModuleAccess(user, moduleKey);
+  const isMr = languagePreview === 'mr';
+  const tr = (en: string, mr: string) => (isMr ? mr : en);
 
   return (
     <AdminContext.Provider
@@ -117,7 +146,10 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         selectedSiteCode,
         activeWebsite,
         languagePreview,
+        isMr,
+        tr,
         isLoading,
+        hasModule,
         setUser,
         setSelectedSiteCode,
         setLanguagePreview,
@@ -136,5 +168,9 @@ export function useAdmin() {
     throw new Error('useAdmin must be used within an AdminProvider');
   }
   return context;
+}
+
+export function useOptionalAdmin() {
+  return useContext(AdminContext);
 }
 

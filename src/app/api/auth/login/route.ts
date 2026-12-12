@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { getUserWithPassword } from '@/lib/db';
 import { signToken, setAuthCookies } from '@/lib/auth';
+import { resolveUserModules } from '@/lib/modules';
 
 export async function POST(req: NextRequest) {
   try {
@@ -55,6 +56,8 @@ export async function POST(req: NextRequest) {
         username: user.username,
         email: user.email,
         role: user.role,
+        designationLabel: user.designationLabel || (user.role === 'superadmin' ? 'Super Admin' : 'Website Admin'),
+        allowedModules: resolveUserModules(user.role, user.allowedModules),
         siteCode: user.siteCode,
       },
       token,
@@ -62,9 +65,10 @@ export async function POST(req: NextRequest) {
 
     setAuthCookies(res, token, activeSite);
     return res;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Login error:', error);
-    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
+    const msg = error instanceof Error ? error.message : 'Internal server error';
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
 

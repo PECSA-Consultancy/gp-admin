@@ -1,111 +1,125 @@
 import Link from 'next/link';
 import {
-  Building2,
+  Landmark,
   ShieldCheck,
   Globe2,
   Layers,
   ArrowRight,
-  CheckCircle2,
   Lock,
+  CheckCircle2,
 } from 'lucide-react';
 
 export default function RootHomePage() {
   return (
-    <div className="min-h-screen bg-linear-to-br from-slate-900 via-emerald-950 to-slate-900 text-white flex flex-col justify-between">
-      {/* Navigation */}
-      <header className="border-b border-white/10 px-6 py-4">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-lg">
-              <Building2 className="w-6 h-6" />
+    <div className="min-h-screen bg-[#f8fafc] flex flex-col justify-between">
+      {/* Indian Tricolor Top Accent Bar */}
+      <div>
+        <div className="h-1.5 w-full bg-linear-to-r from-orange-500 via-white to-emerald-600" />
+
+        <header className="bg-white border-b border-slate-200 px-6 py-4">
+          <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-xs">
+                <Landmark className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="font-extrabold text-base tracking-tight text-slate-900 block">
+                  Smart Gram Panchayat ERP &amp; CMS
+                </span>
+                <span className="text-[11px] text-slate-500 font-medium block">
+                  Government of Maharashtra &bull; Panchayati Raj Digital Grid
+                </span>
+              </div>
             </div>
-            <div>
-              <span className="font-extrabold text-base tracking-tight text-white block">
-                Gram Panchayat Admin Portal
-              </span>
-              <span className="text-[11px] text-emerald-300 block">
-                Government of Maharashtra &bull; Panchayati Raj
-              </span>
+
+            <Link
+              href="/login"
+              className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-all flex items-center gap-2"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              <span>Sign In to Control Centre</span>
+            </Link>
+          </div>
+        </header>
+      </div>
+
+      {/* Hero Section */}
+      <main className="max-w-6xl mx-auto px-6 py-12 space-y-10 w-full">
+        <div className="bg-linear-to-r from-blue-700 via-blue-800 to-indigo-950 rounded-2xl p-8 sm:p-12 text-white shadow-xl relative overflow-hidden">
+          <div className="absolute -right-24 -top-24 w-96 h-96 bg-white/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="relative z-10 max-w-3xl space-y-5">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] font-bold uppercase tracking-widest text-blue-100">
+              <ShieldCheck className="w-4 h-4 text-amber-300" />
+              <span>Multi-Tenant Administrative Control Grid</span>
+            </div>
+
+            <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
+              Unified CMS &amp; Role-Based Portal for Gram Panchayats
+            </h1>
+
+            <p className="text-sm sm:text-base text-blue-100/90 leading-relaxed">
+              Manage Gram Panchayat notices, officials, welfare schemes, citizen services, public
+              facilities, and citizen grievances in English &amp; Marathi—with granular multi-module
+              user permissions controlled by Super Admin.
+            </p>
+
+            <div className="pt-2 flex flex-wrap items-center gap-4">
+              <Link
+                href="/login"
+                className="px-7 py-3.5 rounded-xl bg-white hover:bg-blue-50 text-blue-900 font-extrabold text-sm shadow-lg transition-all flex items-center gap-2"
+              >
+                <span>Launch Control Centre</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
           </div>
-
-          <Link
-            href="/login"
-            className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md hover:shadow-lg transition-all flex items-center gap-2"
-          >
-            <Lock className="w-3.5 h-3.5" />
-            <span>Sign In to Admin Panel</span>
-          </Link>
-        </div>
-      </header>
-
-      {/* Hero */}
-      <main className="max-w-5xl mx-auto px-6 py-16 text-center space-y-6">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-900/60 border border-emerald-400/30 text-xs font-semibold text-emerald-200">
-          <ShieldCheck className="w-4 h-4 text-emerald-400" />
-          <span>Multi-Tenant Content Management System</span>
         </div>
 
-        <h1 className="text-3xl sm:text-5xl font-black tracking-tight max-w-3xl mx-auto leading-tight">
-          Centralized Admin Panel for All Gram Panchayat Portals
-        </h1>
-
-        <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
-          Manage, publish, and customize every section across all Gram Panchayat websites from a
-          single dashboard. Role-based access control for Super Admins and Panchayat Admins.
-        </p>
-
-        {/* Action Buttons */}
-        <div className="pt-4 flex flex-wrap items-center justify-center gap-4">
-          <Link
-            href="/login"
-            className="px-8 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-xl hover:shadow-2xl transition-all flex items-center gap-2"
-          >
-            <span>Launch Admin Dashboard</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-
-        {/* Feature Highlights */}
-        <div className="pt-12 grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
-          <div className="p-6 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-300 flex items-center justify-center">
+        {/* Feature Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+            <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-700 border border-purple-200 flex items-center justify-center">
               <Globe2 className="w-5 h-5" />
             </div>
-            <h3 className="font-bold text-base text-white">Super Admin & Dropdown Switcher</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Superadmin can edit all websites with a seamless topbar dropdown switcher (e.g.{' '}
-              <code>gpgankhaira.in</code>, <code>gpkatangi.in</code>).
+            <h3 className="font-extrabold text-base text-slate-900">
+              Super Admin Multi-Portal Control
+            </h3>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Switch across Gram Panchayat portals (`gpgankhaira.in`, `gpkatangi.in`), register new
+              GPs, and assign multiple modules per user from one interface.
             </p>
           </div>
 
-          <div className="p-6 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center">
-              <Lock className="w-5 h-5" />
-            </div>
-            <h3 className="font-bold text-base text-white">Panchayat Admin Isolation</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              GP Admins are strictly scoped to their assigned website with tenant-level data security
-              and zero cross-panchayat leaks.
-            </p>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center">
+          <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center">
               <Layers className="w-5 h-5" />
             </div>
-            <h3 className="font-bold text-base text-white">Every Page & Every Section</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Full CMS to edit Hero Banners, Village Stats, Leadership Desk, Notices, Schemes,
-              Services, Facilities, Gallery, and Citizen Grievances in English & Marathi.
+            <h3 className="font-extrabold text-base text-slate-900">
+              Focused Website Admin Suite
+            </h3>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Streamlined workspace for Notices, Officials, Schemes, Services, Gallery,
+              Facilities, Contact Info, and Kanban Grievance Redressal.
+            </p>
+          </div>
+
+          <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+            <h3 className="font-extrabold text-base text-slate-900">
+              Granular Multi-Module RBAC
+            </h3>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Assign combined roles (e.g., Website Admin + Sarpanch + Tax Collector) per Gram
+              Panchayat user with strict tenant isolation.
             </p>
           </div>
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-white/10 py-6 text-center text-xs text-slate-500">
-        <p>Maharashtra Gram Panchayat CMS &bull; Designed & Powered by Pecsa IT Solutions</p>
+      <footer className="bg-white border-t border-slate-200 py-5 text-center text-xs text-slate-500">
+        <p>Maharashtra Gram Panchayat ERP &amp; CMS &bull; Designed &amp; Powered by Pecsa IT Solutions</p>
       </footer>
     </div>
   );

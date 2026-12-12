@@ -1,9 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAdmin } from '@/context/AdminContext';
+import { ModuleKey } from '@/types';
 import {
   LayoutDashboard,
   Layers,
@@ -19,204 +20,341 @@ import {
   UserCog,
   Code2,
   Landmark,
+  ReceiptIndianRupee,
+  FileBadge,
+  CalendarClock,
+  Menu,
+  ChevronLeft,
+  ShieldCheck,
 } from 'lucide-react';
+
+interface SidebarItem {
+  key: ModuleKey;
+  title: string;
+  mrTitle: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  badge?: string | number;
+  badgeTone?: 'rose' | 'amber' | 'blue';
+}
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { user, activeWebsite } = useAdmin();
+  const { user, activeWebsite, selectedSiteCode, hasModule, languagePreview, tr } = useAdmin();
+  const [collapsed, setCollapsed] = useState(false);
+  const [pendingGrievances, setPendingGrievances] = useState<number>(0);
+
   const isSuperAdmin = user?.role === 'superadmin';
 
-  const navItems = [
+  const canReadGrievances = hasModule('grievances');
+
+  useEffect(() => {
+    let active = true;
+    async function loadBadge() {
+      if (!selectedSiteCode || !canReadGrievances) {
+        if (active) setPendingGrievances(0);
+        return;
+      }
+      try {
+        const res = await fetch(`/api/grievances?siteCode=${selectedSiteCode}`);
+        if (res.ok) {
+          const data = await res.json();
+          const pending = (data.grievances || []).filter(
+            (g: { status: string }) => g.status === 'pending' || g.status === 'in_progress'
+          ).length;
+          if (active) setPendingGrievances(pending);
+        }
+      } catch {
+        // ignore badge fetch failure
+      }
+    }
+    loadBadge();
+    return () => {
+      active = false;
+    };
+  }, [selectedSiteCode, user?.id, canReadGrievances]);
+
+  const centralNav: SidebarItem[] = [
     {
-      title: 'Overview',
+      key: 'overview',
+      title: 'Control Dashboard',
+      mrTitle: 'मुख्य डॅशबोर्ड',
       href: '/admin',
       icon: LayoutDashboard,
     },
+  ];
+
+  const websiteAdminNav: SidebarItem[] = [
     {
-      title: 'Page & Section Studio',
-      href: '/admin/pages',
-      icon: Layers,
-      highlight: true,
-      badge: 'All Pages & Sections',
-    },
-    {
+      key: 'notices',
       title: 'Notices & Circulars',
+      mrTitle: 'सूचना व निविदा',
       href: '/admin/notices',
       icon: Bell,
     },
     {
+      key: 'officials',
       title: 'Officials & Committee',
+      mrTitle: 'पदाधिकारी व सदस्य',
       href: '/admin/officials',
       icon: Users,
     },
     {
+      key: 'schemes',
       title: 'Welfare Schemes',
+      mrTitle: 'शासकीय योजना',
       href: '/admin/schemes',
       icon: Award,
     },
     {
+      key: 'services',
       title: 'Citizen Services',
+      mrTitle: 'नागरिक सेवा',
       href: '/admin/services',
       icon: FileCheck2,
     },
     {
+      key: 'gallery',
       title: 'Photo Gallery',
+      mrTitle: 'छायाचित्र दालन',
       href: '/admin/gallery',
       icon: ImageIcon,
     },
     {
+      key: 'facilities',
       title: 'Facilities & Assets',
+      mrTitle: 'सार्वजनिक सुविधा',
       href: '/admin/facilities',
       icon: Building2,
     },
     {
-      title: 'Citizen Grievances',
+      key: 'grievances',
+      title: 'Complaints Kanban',
+      mrTitle: 'तक्रार निवारण',
       href: '/admin/grievances',
       icon: MessageSquareWarning,
+      badge: pendingGrievances > 0 ? pendingGrievances : undefined,
+      badgeTone: 'rose',
     },
     {
-      title: 'Website Settings',
+      key: 'settings',
+      title: 'Contact & Portal Info',
+      mrTitle: 'संपर्क व माहिती',
       href: '/admin/settings',
       icon: SlidersHorizontal,
     },
   ];
 
-  const superAdminNav = [
+  const erpModulesNav: SidebarItem[] = [
     {
+      key: 'tax_collector',
+      title: 'Property Tax & DCB',
+      mrTitle: 'मालमत्ता कर व वसुली',
+      href: '/admin/tax',
+      icon: ReceiptIndianRupee,
+      badge: 'ERP',
+      badgeTone: 'blue',
+    },
+    {
+      key: 'certificates',
+      title: 'Digital Certificates',
+      mrTitle: 'डिजिटल दाखले',
+      href: '/admin/certificates',
+      icon: FileBadge,
+      badge: 'ERP',
+      badgeTone: 'blue',
+    },
+    {
+      key: 'smart_governance',
+      title: 'Gram Sabha & Governance',
+      mrTitle: 'ग्रामसभा व प्रशासन',
+      href: '/admin/governance',
+      icon: CalendarClock,
+      badge: 'ERP',
+      badgeTone: 'blue',
+    },
+  ];
+
+  const superAdminNav: SidebarItem[] = [
+    {
+      key: 'websites',
       title: 'All GP Websites',
+      mrTitle: 'सर्व पोर्टल्स',
       href: '/admin/websites',
       icon: Globe2,
     },
     {
-      title: 'Admin User Management',
+      key: 'users',
+      title: 'Users & Module RBAC',
+      mrTitle: 'वापरकर्ते व अधिकार',
       href: '/admin/users',
       icon: UserCog,
     },
     {
+      key: 'page_studio',
+      title: 'Page & Section Studio',
+      mrTitle: 'पेज व सेक्शन स्टुडिओ',
+      href: '/admin/pages',
+      icon: Layers,
+    },
+    {
+      key: 'api_docs',
       title: 'Headless API Docs',
+      mrTitle: 'API दस्तऐवज',
       href: '/admin/api-docs',
       icon: Code2,
     },
   ];
 
-  return (
-    <aside className="w-64 bg-slate-900 text-slate-200 flex flex-col shrink-0 min-h-[calc(100vh-4rem)] border-r border-slate-800">
-      {/* Current GP Context Card */}
-      <div className="p-4 border-b border-slate-800/80 bg-slate-950/40">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-            <Landmark className="w-5 h-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Editing GP Portal
-            </p>
-            <p className="text-sm font-bold text-white truncate">
-              {activeWebsite ? activeWebsite.name : 'Gram Panchayat'}
-            </p>
-            <p className="text-[11px] text-emerald-400 font-mono truncate">
-              {activeWebsite?.domain}
-            </p>
-          </div>
-        </div>
-      </div>
+  const visibleWebsiteNav = websiteAdminNav.filter((item) => hasModule(item.key));
+  const visibleErpNav = erpModulesNav.filter((item) => hasModule(item.key));
 
-      {/* Nav List */}
-      <div className="flex-1 px-3 py-4 space-y-6 overflow-y-auto">
-        <div>
-          <p className="px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
-            Content Management
+  const renderGroup = (
+    heading: string,
+    items: SidebarItem[],
+    headingColor = 'text-slate-400'
+  ) => {
+    if (items.length === 0) return null;
+    return (
+      <div>
+        {!collapsed && (
+          <p
+            className={`px-3 text-[10px] font-bold uppercase tracking-widest mb-2 ${headingColor}`}
+          >
+            {heading}
           </p>
-          <nav className="space-y-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-emerald-600 text-white shadow-xs font-semibold'
-                      : item.highlight
-                      ? 'text-emerald-400 hover:text-emerald-300 hover:bg-slate-800/80'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Icon
-                      className={`w-4 h-4 shrink-0 ${
-                        isActive
-                          ? 'text-white'
-                          : item.highlight
-                          ? 'text-emerald-400'
-                          : 'text-slate-400'
-                      }`}
-                    />
-                    <span className="truncate">{item.title}</span>
-                  </div>
-                  {item.badge && (
-                    <span
-                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                        isActive
-                          ? 'bg-emerald-700 text-white'
-                          : 'bg-emerald-950/80 text-emerald-300 border border-emerald-700/50'
-                      }`}
-                    >
-                      Studio
+        )}
+        <nav className="space-y-1">
+          {items.map((item) => {
+            const Icon = item.icon;
+            const isActive = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                title={collapsed ? tr(item.title, item.mrTitle) : undefined}
+                className={`flex items-center ${
+                  collapsed ? 'justify-center px-2' : 'justify-between px-3'
+                } py-2.5 rounded-lg text-[13px] font-medium transition-all ${
+                  isActive
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-950/40 font-semibold'
+                    : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      isActive ? 'text-white' : 'text-slate-400'
+                    }`}
+                  />
+                  {!collapsed && (
+                    <span className="truncate">
+                      {languagePreview === 'mr' ? item.mrTitle : item.title}
                     </span>
                   )}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Superadmin Exclusive Controls */}
-        {isSuperAdmin && (
-          <div>
-            <div className="flex items-center gap-2 px-3 mb-2">
-              <p className="text-[11px] font-semibold text-purple-400 uppercase tracking-wider">
-                Super Admin Controls
-              </p>
-              <span className="text-[9px] bg-purple-900/60 text-purple-300 border border-purple-700/50 px-1 py-0.2 rounded uppercase">
-                All Sites
-              </span>
-            </div>
-            <nav className="space-y-1">
-              {superAdminNav.map((item) => {
-                const Icon = item.icon;
-                const isActive = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'bg-purple-700 text-white shadow-xs font-semibold'
-                        : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
+                </div>
+                {!collapsed && item.badge !== undefined && (
+                  <span
+                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                      item.badgeTone === 'rose'
+                        ? 'bg-rose-500 text-white'
+                        : isActive
+                        ? 'bg-blue-500 text-white'
+                        : 'bg-slate-800 text-blue-300 border border-slate-700'
                     }`}
                   >
-                    <Icon
-                      className={`w-4 h-4 shrink-0 ${
-                        isActive ? 'text-white' : 'text-purple-400'
-                      }`}
-                    />
-                    <span className="truncate">{item.title}</span>
-                  </Link>
-                );
-              })}
-            </nav>
+                    {item.badge === 'ERP' ? tr('ERP', 'ERP') : item.badge}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+    );
+  };
+
+  return (
+    <aside
+      className={`${
+        collapsed ? 'w-[72px]' : 'w-64'
+      } bg-[#0f172a] text-slate-200 flex flex-col shrink-0 min-h-screen border-r border-slate-800 transition-all duration-200`}
+    >
+      {/* Brand Header */}
+      <div className="h-16 px-3.5 border-b border-slate-800/90 flex items-center justify-between">
+        {!collapsed ? (
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm shrink-0">
+              <Landmark className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-extrabold text-white tracking-tight leading-none">
+                {tr('SGP-ERP', 'स्मार्ट ग्रा.पं. ERP')}
+              </p>
+              <p className="text-[10px] font-semibold text-blue-300 uppercase tracking-widest mt-1 truncate">
+                {tr('Administrative Grid', 'प्रशासकीय प्रणाली')}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white mx-auto">
+            <Landmark className="w-5 h-5" />
           </div>
         )}
+
+        <button
+          type="button"
+          onClick={() => setCollapsed((prev) => !prev)}
+          title={collapsed ? tr('Expand sidebar', 'साइडबार उघडा') : tr('Collapse sidebar', 'साइडबार लहान करा')}
+          className={`p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors ${
+            collapsed ? 'hidden' : ''
+          }`}
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
       </div>
 
-      {/* Footer System Info */}
-      <div className="p-3 border-t border-slate-800 text-[11px] text-slate-500 bg-slate-950/30">
-        <p className="font-medium text-slate-400">Pecsa Grampanchayat CMS</p>
-        <p>Connected: Local/Atlas Hybrid DB</p>
+      {collapsed && (
+        <div className="px-2 pt-2 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            title={tr('Expand sidebar', 'साइडबार उघडा')}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Navigation */}
+      <div className="flex-1 px-2.5 py-4 space-y-5 overflow-y-auto">
+        {renderGroup(tr('Central Control', 'मुख्य नियंत्रण'), centralNav)}
+        {renderGroup(tr('Module 1: Website Admin', 'विभाग १: वेबसाइट प्रशासन'), visibleWebsiteNav)}
+        {renderGroup(tr('Assigned ERP Modules', 'नियुक्त ईआरपी विभाग'), visibleErpNav, 'text-blue-400')}
+        {isSuperAdmin && renderGroup(tr('Super Admin Controls', 'सुपर ॲडमिन नियंत्रण'), superAdminNav, 'text-purple-400')}
       </div>
+
+      {/* Bottom Security / Portal Card */}
+      {!collapsed && (
+        <div className="p-3 border-t border-slate-800/90 bg-slate-950/40">
+          <div className="rounded-xl bg-slate-900/90 border border-slate-800 p-3 space-y-1.5">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                <ShieldCheck className="w-3.5 h-3.5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold text-white truncate">
+                  {activeWebsite ? activeWebsite.domain : tr('Multi-Tenant Node', 'बहु-ग्रामपंचायत नोड')}
+                </p>
+                <p className="text-[10px] text-slate-400 truncate">
+                  {tr('Maharashtra e-Panchayat Grid', 'महाराष्ट्र ई-पंचायत प्रणाली')}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </aside>
   );
 }
-

@@ -3,6 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import { useAdmin } from '@/context/AdminContext';
 import { ServiceData } from '@/types';
+import { ModuleGuard, PageHeader } from '@/components/layout/PageHeader';
+import { BilingualField } from '@/components/ui/BilingualField';
+import { COMMON_CATEGORY_LABELS, labelOf } from '@/lib/i18n';
+import { ensureBilingual } from '@/lib/translateClient';
 import {
   FileCheck2,
   Plus,
@@ -15,8 +19,11 @@ import {
   RefreshCw,
 } from 'lucide-react';
 
-export default function ServicesAdminPage() {
-  const { selectedSiteCode, activeWebsite, languagePreview } = useAdmin();
+function ServicesAdminContent() {
+  const { selectedSiteCode, activeWebsite, languagePreview, tr, isMr } = useAdmin();
+  const gpDisplayName = isMr
+    ? activeWebsite?.marathiName || activeWebsite?.name || selectedSiteCode
+    : activeWebsite?.name || selectedSiteCode;
   const [services, setServices] = useState<ServiceData[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -81,7 +88,11 @@ export default function ServicesAdminPage() {
   };
 
   const handleDelete = async (id?: string) => {
-    if (!id || !confirm('Are you sure you want to delete this service?')) return;
+    if (
+      !id ||
+      !confirm(tr('Are you sure you want to delete this service?', 'ही सेवा नक्की हटवायची आहे का?'))
+    )
+      return;
     try {
       const res = await fetch(`/api/services/${id}?siteCode=${selectedSiteCode}`, {
         method: 'DELETE',
@@ -95,6 +106,11 @@ export default function ServicesAdminPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const [title, description] = await Promise.all([
+        ensureBilingual(formData.title, languagePreview),
+        ensureBilingual(formData.description, languagePreview),
+      ]);
+
       const url = editingService?._id
         ? `/api/services/${editingService._id}?siteCode=${selectedSiteCode}`
         : `/api/services?siteCode=${selectedSiteCode}`;
@@ -103,7 +119,7 @@ export default function ServicesAdminPage() {
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, siteCode: selectedSiteCode }),
+        body: JSON.stringify({ ...formData, title, description, siteCode: selectedSiteCode }),
       });
 
       if (res.ok) {
@@ -133,39 +149,40 @@ export default function ServicesAdminPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
-            <FileCheck2 className="w-6 h-6 text-teal-600" />
-            Citizen Services (नागरिक सेवा)
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Manage certificates, permits, delivery timelines, and RTS citizen charter for{' '}
-            <strong className="text-slate-800">{activeWebsite?.name}</strong>.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleOpenAdd}
-          className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center gap-2 shadow-xs transition-colors shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Citizen Service</span>
-        </button>
-      </div>
+      <PageHeader
+        badge={tr('MODULE 1: WEBSITE ADMINISTRATION', 'विभाग १: वेबसाइट प्रशासन')}
+        badgeTone="blue"
+        title={tr('Citizen Services & RTS Charter', 'नागरिक सेवा व लोकसेवा हक्क')}
+        subtitle={tr(
+          `Manage certificates, permits, delivery timelines, and fees for ${gpDisplayName}.`,
+          `${gpDisplayName} साठी दाखले, परवाने, सेवा कालावधी आणि शुल्क व्यवस्थापित करा.`
+        )}
+        actions={
+          <button
+            type="button"
+            onClick={handleOpenAdd}
+            className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl flex items-center gap-2 shadow-xs transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{tr('Add Citizen Service', 'नवीन सेवा जोडा')}</span>
+          </button>
+        }
+      />
 
       {/* Grid of Services */}
       {loading ? (
         <div className="p-12 text-center bg-white rounded-xl border border-slate-200">
           <RefreshCw className="w-6 h-6 text-emerald-600 animate-spin mx-auto mb-2" />
-          <p className="text-xs text-slate-500">Loading citizen services...</p>
+          <p className="text-xs text-slate-500">
+            {tr('Loading citizen services...', 'नागरिक सेवा लोड होत आहेत...')}
+          </p>
         </div>
       ) : services.length === 0 ? (
         <div className="p-12 text-center bg-white rounded-xl border border-dashed border-slate-300">
           <FileCheck2 className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-          <p className="text-sm font-semibold text-slate-700">No services configured yet</p>
+          <p className="text-sm font-semibold text-slate-700">
+            {tr('No services configured yet', 'अद्याप कोणत्याही सेवा नोंदवलेल्या नाहीत')}
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -177,7 +194,7 @@ export default function ServicesAdminPage() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200">
-                    {s.category}
+                    {labelOf(COMMON_CATEGORY_LABELS.serviceCategory, s.category, languagePreview)}
                   </span>
                   <span className="text-xs text-slate-400 font-mono">#{s.order}</span>
                 </div>
@@ -199,14 +216,18 @@ export default function ServicesAdminPage() {
                   <div className="flex items-center gap-1.5 text-slate-700">
                     <Clock className="w-3.5 h-3.5 text-emerald-600" />
                     <div>
-                      <p className="text-[10px] text-slate-400 font-semibold uppercase">Timeline</p>
+                      <p className="text-[10px] text-slate-400 font-semibold uppercase">
+                        {tr('Timeline', 'कालावधी')}
+                      </p>
                       <p className="font-bold">{s.processingTime}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 text-slate-700">
                     <IndianRupee className="w-3.5 h-3.5 text-amber-600" />
                     <div>
-                      <p className="text-[10px] text-slate-400 font-semibold uppercase">Statutory Fee</p>
+                      <p className="text-[10px] text-slate-400 font-semibold uppercase">
+                        {tr('Statutory Fee', 'शासकीय शुल्क')}
+                      </p>
                       <p className="font-bold">{s.fees}</p>
                     </div>
                   </div>
@@ -215,7 +236,9 @@ export default function ServicesAdminPage() {
                 {/* Required Documents */}
                 {s.requiredDocuments?.length > 0 && (
                   <div className="space-y-1">
-                    <p className="text-[11px] font-bold text-slate-500">Required Documents:</p>
+                    <p className="text-[11px] font-bold text-slate-500">
+                      {tr('Required Documents:', 'आवश्यक कागदपत्रे:')}
+                    </p>
                     <div className="flex flex-wrap gap-1">
                       {s.requiredDocuments.map((doc, idx) => (
                         <span
@@ -232,7 +255,9 @@ export default function ServicesAdminPage() {
 
               <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
                 <span className="text-[11px] text-emerald-600 font-medium">
-                  {s.onlineApplyLink ? 'Online Portal Available' : 'Office Counter'}
+                  {s.onlineApplyLink
+                    ? tr('Online Portal Available', 'ऑनलाईन सुविधा उपलब्ध')
+                    : tr('Office Counter', 'ग्रामपंचायत कार्यालय')}
                 </span>
 
                 <div className="flex items-center gap-2">
@@ -263,7 +288,9 @@ export default function ServicesAdminPage() {
           <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 max-h-[90vh] overflow-y-auto border border-slate-200">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <h3 className="font-bold text-slate-900 text-base">
-                {editingService ? 'Edit Citizen Service' : 'Add Citizen Service'}
+                {editingService
+                  ? tr('Edit Citizen Service', 'नागरिक सेवा संपादित करा')
+                  : tr('Add Citizen Service', 'नवीन नागरिक सेवा जोडा')}
               </h3>
               <button
                 type="button"
@@ -275,64 +302,36 @@ export default function ServicesAdminPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4 mt-4 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Service Title (English)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.title?.en || ''}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        title: { ...formData.title, en: e.target.value } as any,
-                      })
-                    }
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    सेवेचे नाव (मराठी)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.title?.mr || ''}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        title: { ...formData.title, mr: e.target.value } as any,
-                      })
-                    }
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-sm"
-                  />
-                </div>
-              </div>
+              <BilingualField
+                value={formData.title}
+                onChange={(next) => setFormData((prev) => ({ ...prev, title: next }))}
+                enLabel="Service Title (English)"
+                mrLabel="सेवेचे नाव (मराठी)"
+                requiredEn
+                requiredMr
+              />
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Category
+                    {tr('Category', 'वर्ग')}
                   </label>
                   <select
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
                     className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
                   >
-                    <option value="certificates">Certificates (दाखले)</option>
-                    <option value="revenue">Revenue & Tax (कर आकारणी)</option>
-                    <option value="water_sanitation">Water & Sanitation (पाणीपुरवठा)</option>
-                    <option value="noc">NOC (ना-हरकत प्रमाणपत्र)</option>
-                    <option value="social">Social Welfare (सामाजिक)</option>
+                    <option value="certificates">दाखले (Certificates)</option>
+                    <option value="revenue">कर आकारणी (Revenue & Tax)</option>
+                    <option value="water_sanitation">पाणीपुरवठा (Water & Sanitation)</option>
+                    <option value="noc">ना-हरकत प्रमाणपत्र (NOC)</option>
+                    <option value="social">सामाजिक (Social Welfare)</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Delivery Timeline (RTS)
+                    {tr('Delivery Timeline (RTS)', 'सेवा कालावधी (RTS)')}
                   </label>
                   <input
                     type="text"
@@ -345,7 +344,7 @@ export default function ServicesAdminPage() {
 
                 <div>
                   <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Statutory Fee
+                    {tr('Statutory Fee', 'शासकीय शुल्क')}
                   </label>
                   <input
                     type="text"
@@ -357,52 +356,29 @@ export default function ServicesAdminPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Description (English)
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={formData.description?.en || ''}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        description: { ...formData.description, en: e.target.value } as any,
-                      })
-                    }
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    वर्णन (मराठी)
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={formData.description?.mr || ''}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        description: { ...formData.description, mr: e.target.value } as any,
-                      })
-                    }
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
-                  />
-                </div>
-              </div>
+              <BilingualField
+                type="textarea"
+                rows={2}
+                value={formData.description}
+                onChange={(next) => setFormData((prev) => ({ ...prev, description: next }))}
+                enLabel="Description (English)"
+                mrLabel="वर्णन (मराठी)"
+              />
 
               {/* Required Documents */}
               <div className="space-y-2">
                 <label className="block font-bold text-slate-700 uppercase tracking-wider">
-                  Required Documents Checklist
+                  {tr('Required Documents Checklist', 'आवश्यक कागदपत्रांची यादी')}
                 </label>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={docInput}
                     onChange={(e) => setDocInput(e.target.value)}
-                    placeholder="e.g. Hospital certificate, Tax clear receipt..."
+                    placeholder={tr(
+                      'e.g. Hospital certificate, Tax clear receipt...',
+                      'उदा. दवाखान्याचा दाखला, घरपट्टी पावती...'
+                    )}
                     className="flex-1 p-2 bg-slate-50 border border-slate-300 rounded-lg"
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
@@ -416,7 +392,7 @@ export default function ServicesAdminPage() {
                     onClick={addDoc}
                     className="px-3 py-2 bg-slate-800 text-white font-bold rounded-lg hover:bg-slate-700"
                   >
-                    Add
+                    {tr('Add', 'जोडा')}
                   </button>
                 </div>
                 <div className="flex flex-wrap gap-1.5 pt-1">
@@ -444,13 +420,13 @@ export default function ServicesAdminPage() {
                   onClick={() => setModalOpen(false)}
                   className="px-4 py-2 border border-slate-300 text-slate-700 font-semibold rounded-lg hover:bg-slate-50"
                 >
-                  Cancel
+                  {tr('Cancel', 'रद्द करा')}
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow-xs"
+                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-xs"
                 >
-                  Save Service
+                  {tr('Save Service', 'सेवा जतन करा')}
                 </button>
               </div>
             </form>
@@ -458,6 +434,14 @@ export default function ServicesAdminPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function ServicesAdminPage() {
+  return (
+    <ModuleGuard moduleKey="services">
+      <ServicesAdminContent />
+    </ModuleGuard>
   );
 }
 
