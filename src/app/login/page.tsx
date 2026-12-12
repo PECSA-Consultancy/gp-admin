@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Landmark,
@@ -23,6 +23,14 @@ export default function LoginPage() {
   const [lang, setLang] = useState<'mr' | 'en'>('mr');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [currentYear, setCurrentYear] = useState<number>(2026);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setCurrentYear(new Date().getFullYear());
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
 
   const handleLogin = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -334,7 +342,7 @@ export default function LoginPage() {
           </div>
 
           <p className="text-center text-xs text-slate-400">
-            &copy; {new Date().getFullYear()} Gram Panchayat Digital Governance &bull; Powered by Pecsa IT Solutions
+            &copy; {currentYear} Gram Panchayat Digital Governance &bull; Powered by Pecsa IT Solutions
           </p>
         </div>
       </div>

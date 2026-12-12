@@ -44,7 +44,7 @@ function NoticesAdminContent() {
     title: { en: '', mr: '' },
     description: { en: '', mr: '' },
     category: 'general',
-    publishDate: new Date().toISOString().split('T')[0],
+    publishDate: '',
     isPinned: false,
     status: 'published',
     fileUrl: '',

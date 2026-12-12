@@ -31,7 +31,7 @@ function GalleryAdminContent() {
     title: { en: '', mr: '' },
     category: 'development',
     imageUrl: '',
-    date: new Date().toISOString().split('T')[0],
+    date: '',
     order: 1,
   });
 
