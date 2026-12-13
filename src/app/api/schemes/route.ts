@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveAuthorizedContext } from '@/lib/auth';
 import { getSchemes, saveScheme } from '@/lib/db';
+import { completeBilingualFields } from '@/lib/translate';
 
 export async function GET(req: NextRequest) {
   try {
@@ -20,10 +21,18 @@ export async function POST(req: NextRequest) {
     const { siteCode, errorResponse } = await resolveAuthorizedContext(req, 'schemes');
     if (errorResponse) return errorResponse;
 
-    const body = await req.json();
-    if (!body.title?.en && !body.title?.mr) {
+    const rawBody = await req.json();
+    if (!rawBody.title?.en && !rawBody.title?.mr) {
       return NextResponse.json({ error: 'Scheme title is required' }, { status: 400 });
     }
+
+    const body = await completeBilingualFields(rawBody, [
+      'title',
+      'shortDescription',
+      'eligibility',
+      'benefits',
+      'applicationProcess',
+    ]);
 
     const created = await saveScheme({
       ...body,

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
 import { getWebsites, saveWebsite } from '@/lib/db';
+import { completeWebsiteBilingualFields } from '@/lib/translate';
 
 export async function GET(req: NextRequest) {
   try {
@@ -35,14 +36,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.json();
-    if (!body.name || !body.siteCode || !body.domain) {
+    const rawBody = await req.json();
+    if ((!rawBody.name && !rawBody.marathiName) || !rawBody.siteCode || !rawBody.domain) {
       return NextResponse.json(
-        { error: 'name, siteCode, and domain are required' },
+        { error: 'name (or marathiName), siteCode, and domain are required' },
         { status: 400 }
       );
     }
 
+    const body = await completeWebsiteBilingualFields(rawBody);
     const cleanCode = body.siteCode.toLowerCase().replace(/[^a-z0-9_-]/g, '');
     const cleanDomain = body.domain.toLowerCase().trim();
 

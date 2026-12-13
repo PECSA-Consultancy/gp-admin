@@ -339,7 +339,10 @@ function PageStudioContent() {
                           </span>
                         </div>
                         <p className="text-xs text-slate-500 truncate mt-0.5">
-                          {section.title?.en || section.title?.mr || 'Untitled Section'}
+                          {section.title?.[languagePreview] ||
+                            section.title?.mr ||
+                            section.title?.en ||
+                            tr('Untitled Section', 'शीर्षक नाही')}
                         </p>
                       </div>
                     </div>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveAuthorizedContext } from '@/lib/auth';
 import { getOfficials, saveOfficial } from '@/lib/db';
+import { completeBilingualFields } from '@/lib/translate';
 
 export async function GET(req: NextRequest) {
   try {
@@ -20,10 +21,12 @@ export async function POST(req: NextRequest) {
     const { siteCode, errorResponse } = await resolveAuthorizedContext(req, 'officials');
     if (errorResponse) return errorResponse;
 
-    const body = await req.json();
-    if (!body.name?.en && !body.name?.mr) {
+    const rawBody = await req.json();
+    if (!rawBody.name?.en && !rawBody.name?.mr) {
       return NextResponse.json({ error: 'Official name is required' }, { status: 400 });
     }
+
+    const body = await completeBilingualFields(rawBody, ['name', 'designation']);
 
     const created = await saveOfficial({
       ...body,

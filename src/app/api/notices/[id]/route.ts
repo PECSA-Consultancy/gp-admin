@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveAuthorizedContext } from '@/lib/auth';
 import { saveNotice, deleteNotice } from '@/lib/db';
+import { completeBilingualFields } from '@/lib/translate';
 
 export async function PUT(
   req: NextRequest,
@@ -11,7 +12,8 @@ export async function PUT(
     const { siteCode, errorResponse } = await resolveAuthorizedContext(req, 'notices');
     if (errorResponse) return errorResponse;
 
-    const body = await req.json();
+    const rawBody = await req.json();
+    const body = await completeBilingualFields(rawBody, ['title', 'description']);
     const updated = await saveNotice({
       ...body,
       _id: id,

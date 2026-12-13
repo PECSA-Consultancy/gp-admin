@@ -286,8 +286,13 @@ export default function AdminDashboardPage() {
               )}
             </h1>
             <p className="text-xs sm:text-sm text-blue-100/90 max-w-2xl">
-              {languagePreview === 'mr' ? activeWebsite?.marathiName : activeWebsite?.name} &bull;{' '}
-              {activeWebsite?.officeAddress?.[languagePreview] || activeWebsite?.officeAddress?.en}
+              {languagePreview === 'mr'
+                ? activeWebsite?.marathiName || activeWebsite?.name
+                : activeWebsite?.name || activeWebsite?.marathiName}{' '}
+              &bull;{' '}
+              {activeWebsite?.officeAddress?.[languagePreview] ||
+                activeWebsite?.officeAddress?.mr ||
+                activeWebsite?.officeAddress?.en}
             </p>
           </div>
 

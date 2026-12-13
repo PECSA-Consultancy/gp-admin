@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveAuthorizedContext } from '@/lib/auth';
 import { saveGalleryItem, deleteGalleryItem } from '@/lib/db';
+import { completeBilingualFields } from '@/lib/translate';
 
 export async function PUT(
   req: NextRequest,
@@ -11,7 +12,8 @@ export async function PUT(
     const { siteCode, errorResponse } = await resolveAuthorizedContext(req, 'gallery');
     if (errorResponse) return errorResponse;
 
-    const body = await req.json();
+    const rawBody = await req.json();
+    const body = await completeBilingualFields(rawBody, ['title']);
     const updated = await saveGalleryItem({
       ...body,
       _id: id,

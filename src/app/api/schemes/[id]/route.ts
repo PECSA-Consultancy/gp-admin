@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveAuthorizedContext } from '@/lib/auth';
 import { saveScheme, deleteScheme } from '@/lib/db';
+import { completeBilingualFields } from '@/lib/translate';
 
 export async function PUT(
   req: NextRequest,
@@ -11,7 +12,14 @@ export async function PUT(
     const { siteCode, errorResponse } = await resolveAuthorizedContext(req, 'schemes');
     if (errorResponse) return errorResponse;
 
-    const body = await req.json();
+    const rawBody = await req.json();
+    const body = await completeBilingualFields(rawBody, [
+      'title',
+      'shortDescription',
+      'eligibility',
+      'benefits',
+      'applicationProcess',
+    ]);
     const updated = await saveScheme({
       ...body,
       _id: id,

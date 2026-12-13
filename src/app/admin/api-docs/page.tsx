@@ -37,25 +37,24 @@ function ApiDocsContent() {
         '१. संपूर्ण वेबसाइट माहिती व सर्व प्रकाशित विभाग मिळवा'
       ),
       method: 'GET',
-      path: `/api/public/v1/content?site=${siteCode}`,
+      path: `/api/public/v1/content?site=${siteCode}&lang=mr`,
       desc: tr(
-        'Retrieves website identity, logos, contact info, all page sections (Home, About, etc.), notices, officials, schemes, services, and facilities in one payload.',
-        'वेबसाइटची ओळख, लोगो, संपर्क माहिती, सर्व पेज विभाग, सूचना, पदाधिकारी, योजना, सेवा आणि सुविधा एकाच पेलोडमध्ये मिळतात.'
+        'Retrieves website identity, logos, contact info, all page sections, notices, officials, schemes, services, and facilities. Returns both { en, mr } fields and a ready-to-use localized view for ?lang=mr or ?lang=en.',
+        'वेबसाइटची ओळख, लोगो, संपर्क माहिती, सर्व पेज विभाग, सूचना, पदाधिकारी, योजना, सेवा आणि सुविधा मिळतात. यात { en, mr } सोबत ?lang=mr किंवा ?lang=en नुसार थेट भाषा-निवड डेटा (localized) देखील मिळतो.'
       ),
-      snippet: `// Next.js / React Example:
-async function getGramPanchayatData() {
-  const res = await fetch('${baseUrl}/api/public/v1/content?site=${siteCode}', {
+      snippet: `// Next.js / React Example (pass ?lang=mr or ?lang=en):
+async function getGramPanchayatData(lang: 'mr' | 'en' = 'mr') {
+  const res = await fetch(\`${baseUrl}/api/public/v1/content?site=${siteCode}&lang=\${lang}\`, {
     next: { revalidate: 60 } // Cache for 60 seconds
   });
   const data = await res.json();
   return data;
 }
 
-// Access sections by page and key:
-// const hero = data.sectionsByPage.home.hero;
-// const stats = data.sectionsByPage.home.stats.data.stats;
-// const notices = data.notices;
-// const officials = data.officials;`,
+// Both bilingual objects AND single-language localized bundle are returned:
+// const heroTitle = data.localized.sectionsByPage.home.hero.title; // string in selected lang
+// const notices = data.localized.notices; // notices resolved to ?lang=mr|en
+// const rawTitle = data.notices[0].title[lang]; // { en, mr } also available`,
     },
     {
       title: tr(
@@ -99,6 +98,27 @@ await fetch('${baseUrl}/api/public/v1/contact', {
     category: 'water'
   })
 });`,
+    },
+    {
+      title: tr(
+        '4. Rengepar/D. Dedicated Public API (GET & POST)',
+        '४. रेंगेपार/द. साठी स्वतंत्र पब्लिक API (GET व POST)'
+      ),
+      method: 'GET / POST',
+      path: '/api/public/v1/rengepar',
+      desc: tr(
+        'Dedicated endpoints for Gram Panchayat Rengepar/D. Supports ?lang=mr|en, ?page=..., and ?resource=officials|notices|schemes|services|gallery|facilities|website|sections. Also available at /api/public/v1/rengepar-d and /api/rengepar.',
+        'ग्रामपंचायत रेंगेपार/द. साठी थेट API. यात ?lang=mr|en, ?page=... आणि ?resource=... पर्याय उपलब्ध आहेत. /api/public/v1/rengepar-d व /api/rengepar वरही उपलब्ध.'
+      ),
+      snippet: `// Dedicated Rengepar/D. API (no ?site parameter required):
+const res = await fetch('${baseUrl}/api/public/v1/rengepar?lang=mr');
+const data = await res.json();
+
+// Fetch single resource (e.g. officials or schemes):
+const officialsRes = await fetch('${baseUrl}/api/public/v1/rengepar?resource=officials');
+
+// Or configure NEXT_PUBLIC_GP_SITE_CODE=rengepar_d (or gprengepar) in gprengepar frontend:
+// GET ${baseUrl}/api/public/v1/content?site=rengepar_d`,
     },
   ];
 

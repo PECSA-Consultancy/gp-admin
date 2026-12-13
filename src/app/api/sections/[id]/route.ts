@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser, requireModuleAccess, resolveTargetSite } from '@/lib/auth';
 import { savePageSection, deletePageSection, getPageSections } from '@/lib/db';
+import { completeBilingualFields } from '@/lib/translate';
 
 export async function PUT(
   req: NextRequest,
@@ -17,7 +18,7 @@ export async function PUT(
     const { siteCode, errorResponse } = await resolveTargetSite(req, user);
     if (errorResponse) return errorResponse;
 
-    const body = await req.json();
+    const rawBody = await req.json();
 
     // Verify the section belongs to this siteCode
     const existingList = await getPageSections(siteCode);
@@ -29,6 +30,13 @@ export async function PUT(
         { status: 404 }
       );
     }
+
+    const body = await completeBilingualFields(rawBody, [
+      'title',
+      'subtitle',
+      'description',
+      'content',
+    ]);
 
     const updated = await savePageSection({
       ...existing,

@@ -174,11 +174,16 @@ export function BilingualField({
         lastAutoRef.current[lang] = null;
 
         let nextOther = current[other];
-        if (!nextText.trim()) {
-            if (layout === 'single' || (lastAutoRef.current[other] !== null && nextOther === lastAutoRef.current[other])) {
-                nextOther = '';
-                lastAutoRef.current[other] = null;
-            }
+        if (layout === 'single') {
+            nextOther = '';
+            lastAutoRef.current[other] = null;
+        } else if (
+            !nextText.trim() &&
+            lastAutoRef.current[other] !== null &&
+            nextOther === lastAutoRef.current[other]
+        ) {
+            nextOther = '';
+            lastAutoRef.current[other] = null;
         }
 
         const updated: BilingualText =

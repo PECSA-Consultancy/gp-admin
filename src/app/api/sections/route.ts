@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser, requireModuleAccess, resolveTargetSite } from '@/lib/auth';
 import { getPageSections, savePageSection } from '@/lib/db';
+import { completeBilingualFields } from '@/lib/translate';
 
 export async function GET(req: NextRequest) {
   try {
@@ -31,13 +32,20 @@ export async function POST(req: NextRequest) {
     const { siteCode, errorResponse } = await resolveTargetSite(req, user);
     if (errorResponse) return errorResponse;
 
-    const body = await req.json();
-    if (!body.page || !body.sectionKey || !body.name) {
+    const rawBody = await req.json();
+    if (!rawBody.page || !rawBody.sectionKey || !rawBody.name) {
       return NextResponse.json(
         { error: 'page, sectionKey, and name are required' },
         { status: 400 }
       );
     }
+
+    const body = await completeBilingualFields(rawBody, [
+      'title',
+      'subtitle',
+      'description',
+      'content',
+    ]);
 
     const newSection = await savePageSection({
       ...body,

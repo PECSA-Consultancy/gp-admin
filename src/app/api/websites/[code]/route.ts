@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser, resolveAuthorizedContext } from '@/lib/auth';
 import { getWebsiteByCode, saveWebsite, deleteWebsite } from '@/lib/db';
+import { completeWebsiteBilingualFields } from '@/lib/translate';
 
 export async function GET(
   req: NextRequest,
@@ -40,7 +41,8 @@ export async function PUT(
     const existing = await getWebsiteByCode(code);
     if (!existing) return NextResponse.json({ error: 'Website not found' }, { status: 404 });
 
-    const body = await req.json();
+    const rawBody = await req.json();
+    const body = await completeWebsiteBilingualFields(rawBody);
     const updated = await saveWebsite({
       ...existing,
       ...body,

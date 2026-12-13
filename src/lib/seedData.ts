@@ -11,6 +11,17 @@ import {
   FacilityData,
 } from '@/types';
 import { ALL_MODULES, DEFAULT_WEBSITE_ADMIN_MODULES } from './modules';
+import {
+  RENGEPAR_FACILITIES,
+  RENGEPAR_GALLERY,
+  RENGEPAR_NOTICES,
+  RENGEPAR_OFFICIALS,
+  RENGEPAR_SCHEMES,
+  RENGEPAR_SERVICES,
+  RENGEPAR_SITE_CODE,
+  RENGEPAR_WEBSITE,
+  buildRengeparSections,
+} from './seedRengepar';
 
 // Password hash for 'admin123'
 const DEFAULT_PASSWORD_HASH = bcrypt.hashSync('admin123', 10);
@@ -70,6 +81,7 @@ export const SEED_WEBSITES: WebsiteData[] = [
     },
     isActive: true,
   },
+  RENGEPAR_WEBSITE,
 ];
 
 export const SEED_USERS: UserData[] = [
@@ -109,9 +121,24 @@ export const SEED_USERS: UserData[] = [
     phone: '7499075169',
     isActive: true,
   },
+  {
+    name: 'Rengepar/D. Panchayat Admin',
+    username: 'admin_rengepar',
+    email: 'gprenged@gmail.com',
+    password: DEFAULT_PASSWORD_HASH,
+    role: 'admin',
+    designationLabel: 'Website Admin',
+    allowedModules: [...DEFAULT_WEBSITE_ADMIN_MODULES],
+    siteCode: RENGEPAR_SITE_CODE,
+    phone: '8605817025',
+    isActive: true,
+  },
 ];
 
 export const generateDefaultSections = (siteCode: string): PageSectionData[] => {
+  if (siteCode.toLowerCase() === RENGEPAR_SITE_CODE) {
+    return buildRengeparSections(RENGEPAR_SITE_CODE);
+  }
   const isKatangi = siteCode === 'gpkatangi';
   const villageEn = isKatangi ? 'Katangi(Bk)' : 'Gankhaira';
   const villageMr = isKatangi ? 'कटंगी(बु)' : 'गणखैरा';
@@ -977,6 +1004,7 @@ export const SEED_OFFICIALS: OfficialData[] = [
     order: 12,
     isActive: true,
   },
+  ...RENGEPAR_OFFICIALS,
 ];
 
 export const SEED_NOTICES: NoticeData[] = [
@@ -1151,6 +1179,7 @@ export const SEED_NOTICES: NoticeData[] = [
     isPinned: false,
     status: 'published',
   },
+  ...RENGEPAR_NOTICES,
 ];
 
 function buildSchemesForSite(siteCode: string): SchemeData[] {
@@ -1356,6 +1385,7 @@ function buildSchemesForSite(siteCode: string): SchemeData[] {
 export const SEED_SCHEMES: SchemeData[] = [
   ...buildSchemesForSite('gpgankhaira'),
   ...buildSchemesForSite('gpkatangi'),
+  ...RENGEPAR_SCHEMES,
 ];
 
 function buildServicesForSite(siteCode: string): ServiceData[] {
@@ -1479,6 +1509,7 @@ function buildServicesForSite(siteCode: string): ServiceData[] {
 export const SEED_SERVICES: ServiceData[] = [
   ...buildServicesForSite('gpgankhaira'),
   ...buildServicesForSite('gpkatangi'),
+  ...RENGEPAR_SERVICES,
 ];
 
 export const SEED_GALLERY: GalleryItemData[] = [
@@ -1733,6 +1764,7 @@ export const SEED_GALLERY: GalleryItemData[] = [
     date: '2026-02-28',
     order: 13,
   },
+  ...RENGEPAR_GALLERY,
 ];
 
 export const SEED_FACILITIES: FacilityData[] = [
@@ -1837,4 +1869,5 @@ export const SEED_FACILITIES: FacilityData[] = [
     location: 'All Wards, Katangi(Bk)',
     order: 4,
   },
+  ...RENGEPAR_FACILITIES,
 ];

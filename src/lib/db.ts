@@ -37,6 +37,18 @@ import {
   SEED_GALLERY,
   SEED_FACILITIES,
 } from './seedData';
+import {
+  RENGEPAR_FACILITIES,
+  RENGEPAR_GALLERY,
+  RENGEPAR_NOTICES,
+  RENGEPAR_OFFICIALS,
+  RENGEPAR_SCHEMES,
+  RENGEPAR_SERVICES,
+  RENGEPAR_SITE_CODE,
+  RENGEPAR_WEBSITE,
+  buildRengeparSections,
+  isRengeparSiteAlias,
+} from './seedRengepar';
 
 // File-based DB path for zero-config offline fallback.
 // Serverless environments (Netlify / AWS Lambda) mount /var/task read-only, so use os.tmpdir() there.
@@ -136,6 +148,7 @@ async function seedMongoIfEmpty(): Promise<void> {
         const defaultSections = [
           ...generateDefaultSections('gpgankhaira'),
           ...generateDefaultSections('gpkatangi'),
+          ...generateDefaultSections(RENGEPAR_SITE_CODE),
         ];
 
         await Promise.all([
@@ -163,6 +176,32 @@ async function seedMongoIfEmpty(): Promise<void> {
           }),
         ]);
         console.log('Seeded MongoDB with initial Gram Panchayat data');
+      } else {
+        // Ensure Rengepar/D. is seeded into existing MongoDB deployments idempotently
+        const rengeparExists = await Website.exists({
+          siteCode: { $in: ['rengepar_d', 'gprengepar'] },
+        });
+        if (!rengeparExists) {
+          const ops: Promise<unknown>[] = [
+            Website.create(RENGEPAR_WEBSITE),
+            PageSection.insertMany(buildRengeparSections(RENGEPAR_SITE_CODE)),
+            Notice.insertMany(RENGEPAR_NOTICES),
+            Official.insertMany(RENGEPAR_OFFICIALS),
+            Scheme.insertMany(RENGEPAR_SCHEMES),
+            Service.insertMany(RENGEPAR_SERVICES),
+            GalleryItem.insertMany(RENGEPAR_GALLERY),
+            Facility.insertMany(RENGEPAR_FACILITIES),
+          ];
+          const rengeparAdmin = SEED_USERS.find((u) => u.username === 'admin_rengepar');
+          if (rengeparAdmin) {
+            const adminExists = await User.exists({ username: rengeparAdmin.username });
+            if (!adminExists) {
+              ops.push(User.create(rengeparAdmin));
+            }
+          }
+          await Promise.all(ops);
+          console.log('Seeded MongoDB with Gram Panchayat Rengepar/D. data');
+        }
       }
 
       mongoCache.seeded = true;
@@ -225,6 +264,7 @@ function buildInitialStore(): LocalDBStore {
   const initialSections = [
     ...generateDefaultSections('gpgankhaira'),
     ...generateDefaultSections('gpkatangi'),
+    ...generateDefaultSections(RENGEPAR_SITE_CODE),
   ].map((sec, idx) => ({ ...sec, _id: `sec_${idx + 1}` }));
 
   return {
@@ -279,6 +319,43 @@ function readLocalStore(): LocalDBStore {
 
     const raw = fs.readFileSync(DB_FILE, 'utf-8');
     const parsed = JSON.parse(raw) as LocalDBStore;
+
+    // Ensure Rengepar/D. is merged into existing local JSON DBs idempotently
+    const hasRengepar = (parsed.websites || []).some((w) => isRengeparSiteAlias(w.siteCode));
+    if (!hasRengepar) {
+      parsed.websites.push({ ...RENGEPAR_WEBSITE, _id: `web_rengepar_${Date.now()}` });
+      const adminUser = SEED_USERS.find((u) => u.username === 'admin_rengepar');
+      if (adminUser && !parsed.users.some((u) => u.username === adminUser.username)) {
+        parsed.users.push({ ...adminUser, _id: `usr_rengepar_${Date.now()}` });
+      }
+      const ts = Date.now();
+      parsed.sections.push(
+        ...buildRengeparSections(RENGEPAR_SITE_CODE).map((s, i) => ({
+          ...s,
+          _id: `sec_ren_${ts}_${i}`,
+        }))
+      );
+      parsed.notices.push(
+        ...RENGEPAR_NOTICES.map((n, i) => ({ ...n, _id: `not_ren_${ts}_${i}` }))
+      );
+      parsed.officials.push(
+        ...RENGEPAR_OFFICIALS.map((o, i) => ({ ...o, _id: `off_ren_${ts}_${i}` }))
+      );
+      parsed.schemes.push(
+        ...RENGEPAR_SCHEMES.map((s, i) => ({ ...s, _id: `sch_ren_${ts}_${i}` }))
+      );
+      parsed.services.push(
+        ...RENGEPAR_SERVICES.map((s, i) => ({ ...s, _id: `srv_ren_${ts}_${i}` }))
+      );
+      parsed.gallery.push(
+        ...RENGEPAR_GALLERY.map((g, i) => ({ ...g, _id: `gal_ren_${ts}_${i}` }))
+      );
+      parsed.facilities.push(
+        ...RENGEPAR_FACILITIES.map((f, i) => ({ ...f, _id: `fac_ren_${ts}_${i}` }))
+      );
+      writeLocalStore(parsed);
+    }
+
     memoryFallbackStore = parsed;
     return parsed;
   } catch (e) {
@@ -366,12 +443,27 @@ export async function getWebsites(): Promise<WebsiteData[]> {
 }
 
 export async function getWebsiteByCode(siteCode: string): Promise<WebsiteData | null> {
+  const candidates = isRengeparSiteAlias(siteCode)
+    ? [siteCode, RENGEPAR_SITE_CODE, 'gprengepar']
+    : [siteCode];
+
   if (await connectDB()) {
-    const doc = await Website.findOne({ siteCode: siteCodeFilter(siteCode) }).lean();
-    return doc ? serializeDoc<WebsiteData>(doc) : null;
+    for (const candidate of candidates) {
+      const doc = await Website.findOne({ siteCode: siteCodeFilter(candidate) }).lean();
+      if (doc) return serializeDoc<WebsiteData>(doc);
+    }
+    return null;
   }
   const store = readLocalStore();
-  return store.websites.find((w) => w.siteCode.toLowerCase() === siteCode.toLowerCase()) || null;
+  for (const candidate of candidates) {
+    const found = store.websites.find(
+      (w) =>
+        w.siteCode.toLowerCase() === candidate.toLowerCase() ||
+        w.domain.toLowerCase() === candidate.toLowerCase()
+    );
+    if (found) return found;
+  }
+  return null;
 }
 
 export async function saveWebsite(website: WebsiteData): Promise<WebsiteData> {

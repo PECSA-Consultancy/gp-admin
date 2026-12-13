@@ -184,10 +184,10 @@ export function TopHeader() {
                           >
                             <div className="min-w-0">
                               <p className="text-xs font-bold text-slate-900 truncate">
-                                {w.name}
+                                {languagePreview === 'mr' ? w.marathiName || w.name : w.name}
                               </p>
                               <p className="text-[11px] text-slate-500 truncate">
-                                {w.marathiName} &middot;{' '}
+                                {languagePreview === 'mr' ? w.name : w.marathiName} &middot;{' '}
                                 <span className="font-mono text-blue-600">{w.domain}</span>
                               </p>
                             </div>
