@@ -4,9 +4,8 @@ import { connectDB, getLastMongoError } from '@/lib/db';
 export async function GET() {
   try {
     const mongoConnected = await connectDB();
-    const hasMongoUri = Boolean(process.env.MONGODB_URI?.trim());
 
-    if (hasMongoUri && !mongoConnected) {
+    if (!mongoConnected) {
       return NextResponse.json(
         {
           status: 'degraded',
@@ -20,7 +19,7 @@ export async function GET() {
 
     return NextResponse.json({
       status: 'ok',
-      database: mongoConnected ? 'mongodb' : 'local_fallback',
+      database: 'mongodb',
       timestamp: new Date().toISOString(),
     });
   } catch (error: unknown) {
