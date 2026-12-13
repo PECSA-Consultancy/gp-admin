@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
+import { connection } from 'next/server';
 import { connectDB, getLastMongoError } from '@/lib/db';
 
 export async function GET() {
   try {
+    await connection();
     const mongoConnected = await connectDB();
 
     if (!mongoConnected) {

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, connection } from 'next/server';
 import { PublicLang } from '@/lib/bilingualPayload';
 import { PUBLIC_CORS_HEADERS, buildPublicSitePayload } from '@/lib/publicContent';
 import { RENGEPAR_SITE_CODE } from '@/lib/seedRengepar';
@@ -28,6 +28,7 @@ export async function OPTIONS() {
 
 export async function GET(req: NextRequest) {
   try {
+    await connection();
     const url = new URL(req.url);
     const langParam = url.searchParams.get('lang')?.toLowerCase();
     const lang: PublicLang = langParam === 'en' ? 'en' : 'mr';

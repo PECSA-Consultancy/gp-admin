@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, connection } from 'next/server';
 import { PublicLang } from '@/lib/bilingualPayload';
 import { PUBLIC_CORS_HEADERS, buildPublicSitePayload } from '@/lib/publicContent';
 
@@ -8,6 +8,7 @@ export async function OPTIONS() {
 
 export async function GET(req: NextRequest) {
   try {
+    await connection();
     const url = new URL(req.url);
     const siteParam =
       url.searchParams.get('site') ||
