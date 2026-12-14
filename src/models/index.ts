@@ -285,6 +285,30 @@ const GrievanceSchema = new Schema<IGrievance>(
   { timestamps: true }
 );
 
+/* =========================================================================
+   11. Media Asset Model (Images, Logos, Emblems, Notice PDFs)
+   ========================================================================= */
+export interface IMediaAsset extends Document {
+  siteCode: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+  data: Buffer;
+  uploadedBy?: string;
+}
+
+const MediaAssetSchema = new Schema<IMediaAsset>(
+  {
+    siteCode: { type: String, required: true, index: true },
+    filename: { type: String, required: true },
+    mimeType: { type: String, required: true },
+    size: { type: Number, required: true },
+    data: { type: Buffer, required: true },
+    uploadedBy: { type: String, default: '' },
+  },
+  { timestamps: true }
+);
+
 export const Website: Model<IWebsite> =
   mongoose.models.Website || mongoose.model<IWebsite>('Website', WebsiteSchema);
 
@@ -314,3 +338,6 @@ export const Facility: Model<IFacility> =
 
 export const Grievance: Model<IGrievance> =
   mongoose.models.Grievance || mongoose.model<IGrievance>('Grievance', GrievanceSchema);
+
+export const MediaAsset: Model<IMediaAsset> =
+  mongoose.models.MediaAsset || mongoose.model<IMediaAsset>('MediaAsset', MediaAssetSchema);

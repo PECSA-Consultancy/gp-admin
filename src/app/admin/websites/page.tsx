@@ -6,6 +6,7 @@ import { useAdmin } from '@/context/AdminContext';
 import { WebsiteData } from '@/types';
 import { ModuleGuard, PageHeader } from '@/components/layout/PageHeader';
 import { BilingualField } from '@/components/ui/BilingualField';
+import { MediaUploadField } from '@/components/ui/MediaUploadField';
 import { ensureBilingual } from '@/lib/translateClient';
 import {
   Globe2,
@@ -27,6 +28,7 @@ function WebsitesAdminContent() {
   const router = useRouter();
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState<Partial<WebsiteData>>({
     name: '',
     marathiName: '',
@@ -38,6 +40,8 @@ function WebsitesAdminContent() {
     pincode: '441911',
     contactEmail: '',
     contactPhone: '',
+    logoUrl: '',
+    emblemUrl: '',
     officeAddress: { en: '', mr: '' },
     isActive: true,
   });
@@ -67,6 +71,8 @@ function WebsitesAdminContent() {
       pincode: '441911',
       contactEmail: '',
       contactPhone: '',
+      logoUrl: '',
+      emblemUrl: '',
       officeAddress: { en: '', mr: '' },
       isActive: true,
     });
@@ -80,6 +86,8 @@ function WebsitesAdminContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
     try {
       const gpNames = await ensureBilingual(
         { en: formData.name || '', mr: formData.marathiName || '' },
@@ -105,6 +113,8 @@ function WebsitesAdminContent() {
       setModalOpen(false);
     } catch (err: any) {
       alert(err.message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -205,7 +215,12 @@ function WebsitesAdminContent() {
 
       {/* Modal Dialog */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !saving) setModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+        >
           <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 max-h-[90vh] overflow-y-auto border border-slate-200">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <h3 className="font-bold text-slate-900 text-base">
@@ -250,7 +265,7 @@ function WebsitesAdminContent() {
                       })
                     }
                     placeholder="e.g. gpbopabodi"
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-mono text-sm"
+                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
                 <div>
@@ -263,7 +278,7 @@ function WebsitesAdminContent() {
                     value={formData.domain || ''}
                     onChange={(e) => setFormData({ ...formData, domain: e.target.value })}
                     placeholder="e.g. gpbopabodi.in"
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-mono text-sm"
+                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
               </div>
@@ -278,7 +293,7 @@ function WebsitesAdminContent() {
                     required
                     value={formData.district || ''}
                     onChange={(e) => setFormData({ ...formData, district: e.target.value })}
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
                 <div>
@@ -290,7 +305,7 @@ function WebsitesAdminContent() {
                     required
                     value={formData.taluka || ''}
                     onChange={(e) => setFormData({ ...formData, taluka: e.target.value })}
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
                 <div>
@@ -302,7 +317,7 @@ function WebsitesAdminContent() {
                     required
                     value={formData.pincode || ''}
                     onChange={(e) => setFormData({ ...formData, pincode: e.target.value })}
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-mono"
+                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-mono text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
               </div>
@@ -317,7 +332,7 @@ function WebsitesAdminContent() {
                     value={formData.contactEmail || ''}
                     onChange={(e) => setFormData({ ...formData, contactEmail: e.target.value })}
                     placeholder="office@gp.in"
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
                 <div>
@@ -329,9 +344,32 @@ function WebsitesAdminContent() {
                     value={formData.contactPhone || ''}
                     onChange={(e) => setFormData({ ...formData, contactPhone: e.target.value })}
                     placeholder="+91 ..."
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <MediaUploadField
+                  label={tr('GP Logo (Optional)', 'ग्रामपंचायत लोगो (ऐच्छिक)')}
+                  value={formData.logoUrl || ''}
+                  onChange={(nextUrl) => setFormData({ ...formData, logoUrl: nextUrl })}
+                  siteCode={formData.siteCode || 'global'}
+                  previewMode="logo"
+                  placeholder="https://... or upload logo"
+                  uploadLabelEn="Upload Logo"
+                  uploadLabelMr="लोगो अपलोड"
+                />
+                <MediaUploadField
+                  label={tr('State Emblem (Optional)', 'राज्य बोधचिन्ह (ऐच्छिक)')}
+                  value={formData.emblemUrl || ''}
+                  onChange={(nextUrl) => setFormData({ ...formData, emblemUrl: nextUrl })}
+                  siteCode={formData.siteCode || 'global'}
+                  previewMode="logo"
+                  placeholder="https://... or upload emblem"
+                  uploadLabelEn="Upload Emblem"
+                  uploadLabelMr="चिन्ह अपलोड"
+                />
               </div>
 
               <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
@@ -344,9 +382,13 @@ function WebsitesAdminContent() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-xs"
+                  disabled={saving}
+                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-xs disabled:opacity-60 inline-flex items-center gap-1.5"
                 >
-                  {tr('Register GP Website', 'पोर्टल नोंदणी करा')}
+                  {saving && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                  <span>
+                    {saving ? tr('Registering...', 'नोंदणी होत आहे...') : tr('Register GP Website', 'पोर्टल नोंदणी करा')}
+                  </span>
                 </button>
               </div>
             </form>

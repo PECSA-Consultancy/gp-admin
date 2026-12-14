@@ -5,6 +5,7 @@ import { useAdmin } from '@/context/AdminContext';
 import { WebsiteData } from '@/types';
 import { ModuleGuard, PageHeader } from '@/components/layout/PageHeader';
 import { BilingualField } from '@/components/ui/BilingualField';
+import { MediaUploadField } from '@/components/ui/MediaUploadField';
 import { ensureBilingual } from '@/lib/translateClient';
 import {
   SlidersHorizontal,
@@ -141,7 +142,7 @@ function WebsiteSettingsContent() {
                 required
                 value={formData.domain || ''}
                 onChange={(e) => setFormData({ ...formData, domain: e.target.value })}
-                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono text-slate-900"
+                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
               />
             </div>
             <div>
@@ -164,7 +165,7 @@ function WebsiteSettingsContent() {
                 value={formData.lgdCode || ''}
                 onChange={(e) => setFormData({ ...formData, lgdCode: e.target.value })}
                 placeholder="182940"
-                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono text-slate-900"
+                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
               />
             </div>
           </div>
@@ -186,7 +187,7 @@ function WebsiteSettingsContent() {
                 required
                 value={formData.district || ''}
                 onChange={(e) => setFormData({ ...formData, district: e.target.value })}
-                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900"
+                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
               />
             </div>
             <div>
@@ -198,7 +199,7 @@ function WebsiteSettingsContent() {
                 required
                 value={formData.taluka || ''}
                 onChange={(e) => setFormData({ ...formData, taluka: e.target.value })}
-                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900"
+                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
               />
             </div>
             <div>
@@ -210,7 +211,7 @@ function WebsiteSettingsContent() {
                 required
                 value={formData.state || 'Maharashtra'}
                 onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900"
+                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
               />
             </div>
             <div>
@@ -222,7 +223,7 @@ function WebsiteSettingsContent() {
                 required
                 value={formData.pincode || ''}
                 onChange={(e) => setFormData({ ...formData, pincode: e.target.value })}
-                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 font-mono"
+                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 font-mono placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
               />
             </div>
           </div>
@@ -255,7 +256,7 @@ function WebsiteSettingsContent() {
                 type="email"
                 value={formData.contactEmail || ''}
                 onChange={(e) => setFormData({ ...formData, contactEmail: e.target.value })}
-                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900"
+                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
               />
             </div>
             <div>
@@ -266,7 +267,7 @@ function WebsiteSettingsContent() {
                 type="text"
                 value={formData.contactPhone || ''}
                 onChange={(e) => setFormData({ ...formData, contactPhone: e.target.value })}
-                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900"
+                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
               />
             </div>
           </div>
@@ -285,7 +286,7 @@ function WebsiteSettingsContent() {
                     socialLinks: { ...formData.socialLinks, facebook: e.target.value },
                   })
                 }
-                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono"
+                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
               />
             </div>
             <div>
@@ -301,7 +302,7 @@ function WebsiteSettingsContent() {
                     socialLinks: { ...formData.socialLinks, whatsapp: e.target.value },
                   })
                 }
-                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono"
+                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
               />
             </div>
           </div>
@@ -314,28 +315,26 @@ function WebsiteSettingsContent() {
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                {tr('Gram Panchayat Logo URL', 'ग्रामपंचायत लोगो लिंक')}
-              </label>
-              <input
-                type="text"
-                value={formData.logoUrl || ''}
-                onChange={(e) => setFormData({ ...formData, logoUrl: e.target.value })}
-                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                {tr('State Emblem URL', 'राज्य बोधचिन्ह लिंक')}
-              </label>
-              <input
-                type="text"
-                value={formData.emblemUrl || ''}
-                onChange={(e) => setFormData({ ...formData, emblemUrl: e.target.value })}
-                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono"
-              />
-            </div>
+            <MediaUploadField
+              label={tr('Gram Panchayat Logo', 'ग्रामपंचायत लोगो')}
+              value={formData.logoUrl || ''}
+              onChange={(nextUrl) => setFormData({ ...formData, logoUrl: nextUrl })}
+              siteCode={selectedSiteCode}
+              previewMode="logo"
+              placeholder="https://... or upload logo"
+              uploadLabelEn="Upload Logo"
+              uploadLabelMr="लोगो अपलोड"
+            />
+            <MediaUploadField
+              label={tr('State Emblem', 'राज्य बोधचिन्ह')}
+              value={formData.emblemUrl || ''}
+              onChange={(nextUrl) => setFormData({ ...formData, emblemUrl: nextUrl })}
+              siteCode={selectedSiteCode}
+              previewMode="logo"
+              placeholder="https://... or upload emblem"
+              uploadLabelEn="Upload Emblem"
+              uploadLabelMr="चिन्ह अपलोड"
+            />
           </div>
         </div>
 

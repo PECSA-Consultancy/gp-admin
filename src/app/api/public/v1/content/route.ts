@@ -29,7 +29,12 @@ export async function GET(req: NextRequest) {
     const lang: PublicLang = langParam === 'en' ? 'en' : 'mr';
     const pageFilter = url.searchParams.get('page') || undefined;
 
-    const payload = await buildPublicSitePayload({ siteParam, pageFilter, lang });
+    const payload = await buildPublicSitePayload({
+      siteParam,
+      pageFilter,
+      lang,
+      mediaBaseUrl: req.nextUrl.origin,
+    });
     if (!payload) {
       return NextResponse.json(
         { error: `Gram Panchayat website '${siteParam}' not found` },

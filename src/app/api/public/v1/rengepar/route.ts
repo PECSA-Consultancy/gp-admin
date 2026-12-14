@@ -39,6 +39,7 @@ export async function GET(req: NextRequest) {
       siteParam: RENGEPAR_SITE_CODE,
       pageFilter,
       lang,
+      mediaBaseUrl: req.nextUrl.origin,
     });
 
     if (!payload) {

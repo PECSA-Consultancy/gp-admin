@@ -21,12 +21,39 @@ export const PUBLIC_CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-site-code',
 };
 
+function resolveMediaUrlsDeep<T>(value: T, mediaBaseUrl?: string): T {
+  if (!mediaBaseUrl) return value;
+  const normalizedBase = mediaBaseUrl.replace(/\/$/, '');
+
+  if (typeof value === 'string') {
+    if (value.startsWith('/api/media/')) {
+      return `${normalizedBase}${value}` as T;
+    }
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    return value.map((item) => resolveMediaUrlsDeep(item, normalizedBase)) as T;
+  }
+
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+      out[key] = resolveMediaUrlsDeep(entry, normalizedBase);
+    }
+    return out as T;
+  }
+
+  return value;
+}
+
 export async function buildPublicSitePayload(options: {
   siteParam: string;
   pageFilter?: string;
   lang?: PublicLang;
+  mediaBaseUrl?: string;
 }) {
-  const { siteParam, pageFilter, lang = 'mr' } = options;
+  const { siteParam, pageFilter, lang = 'mr', mediaBaseUrl } = options;
   const allWebsites = await getWebsites();
 
   let rawWebsite = allWebsites.find(
@@ -100,31 +127,34 @@ export async function buildPublicSitePayload(options: {
     displayName: lang === 'mr' ? website.marathiName || website.name : website.name || website.marathiName,
   };
 
-  return {
-    success: true,
-    siteCode: responseSiteCode,
-    canonicalSiteCode,
-    lang,
-    website,
-    sections: publishedSections,
-    sectionsByPage,
-    notices: publishedNotices,
-    officials: activeOfficials,
-    schemes: activeSchemes,
-    services: activeServices,
-    gallery,
-    facilities,
-    localized: {
+  return resolveMediaUrlsDeep(
+    {
+      success: true,
+      siteCode: responseSiteCode,
+      canonicalSiteCode,
       lang,
-      website: localizedWebsite,
-      sections: localizedSections,
-      sectionsByPage: localizedSectionsByPage,
-      notices: flattenBilingualForLang(publishedNotices, lang),
-      officials: flattenBilingualForLang(activeOfficials, lang),
-      schemes: flattenBilingualForLang(activeSchemes, lang),
-      services: flattenBilingualForLang(activeServices, lang),
-      gallery: flattenBilingualForLang(gallery, lang),
-      facilities: flattenBilingualForLang(facilities, lang),
+      website,
+      sections: publishedSections,
+      sectionsByPage,
+      notices: publishedNotices,
+      officials: activeOfficials,
+      schemes: activeSchemes,
+      services: activeServices,
+      gallery,
+      facilities,
+      localized: {
+        lang,
+        website: localizedWebsite,
+        sections: localizedSections,
+        sectionsByPage: localizedSectionsByPage,
+        notices: flattenBilingualForLang(publishedNotices, lang),
+        officials: flattenBilingualForLang(activeOfficials, lang),
+        schemes: flattenBilingualForLang(activeSchemes, lang),
+        services: flattenBilingualForLang(activeServices, lang),
+        gallery: flattenBilingualForLang(gallery, lang),
+        facilities: flattenBilingualForLang(facilities, lang),
+      },
     },
-  };
+    mediaBaseUrl
+  );
 }

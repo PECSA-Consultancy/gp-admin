@@ -27,6 +27,7 @@ function ServicesAdminContent() {
   const [services, setServices] = useState<ServiceData[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [editingService, setEditingService] = useState<ServiceData | null>(null);
 
   const [formData, setFormData] = useState<Partial<ServiceData>>({
@@ -105,6 +106,8 @@ function ServicesAdminContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
     try {
       const [title, description] = await Promise.all([
         ensureBilingual(formData.title, languagePreview),
@@ -131,6 +134,8 @@ function ServicesAdminContent() {
       }
     } catch (err: any) {
       alert(err.message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -284,7 +289,12 @@ function ServicesAdminContent() {
 
       {/* Modal Dialog */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !saving) setModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+        >
           <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 max-h-[90vh] overflow-y-auto border border-slate-200">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <h3 className="font-bold text-slate-900 text-base">
@@ -319,7 +329,7 @@ function ServicesAdminContent() {
                   <select
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   >
                     <option value="certificates">दाखले (Certificates)</option>
                     <option value="revenue">कर आकारणी (Revenue & Tax)</option>
@@ -338,7 +348,7 @@ function ServicesAdminContent() {
                     value={formData.processingTime || '3 Days'}
                     onChange={(e) => setFormData({ ...formData, processingTime: e.target.value })}
                     placeholder="3 Days / ७ दिवस"
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
 
@@ -351,7 +361,7 @@ function ServicesAdminContent() {
                     value={formData.fees || 'Free'}
                     onChange={(e) => setFormData({ ...formData, fees: e.target.value })}
                     placeholder="₹20 or Free"
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
               </div>
@@ -379,7 +389,7 @@ function ServicesAdminContent() {
                       'e.g. Hospital certificate, Tax clear receipt...',
                       'उदा. दवाखान्याचा दाखला, घरपट्टी पावती...'
                     )}
-                    className="flex-1 p-2 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="flex-1 p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
@@ -424,9 +434,11 @@ function ServicesAdminContent() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-xs"
+                  disabled={saving}
+                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-xs disabled:opacity-60 inline-flex items-center gap-1.5"
                 >
-                  {tr('Save Service', 'सेवा जतन करा')}
+                  {saving && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{saving ? tr('Saving...', 'जतन होत आहे...') : tr('Save Service', 'सेवा जतन करा')}</span>
                 </button>
               </div>
             </form>

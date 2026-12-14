@@ -407,7 +407,12 @@ function GrievancesAdminContent() {
 
       {/* Resolution Remark Modal */}
       {remarkTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget && updatingId === null) setRemarkTarget(null);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+        >
           <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="font-extrabold text-slate-900 text-sm">
@@ -437,7 +442,8 @@ function GrievancesAdminContent() {
                   required
                   value={remarkText}
                   onChange={(e) => setRemarkText(e.target.value)}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm"
+                  placeholder={tr('Enter resolution note or action taken...', 'तक्रार निवारणाबाबत कार्यवाहीचा तपशील लिहा...')}
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                 />
               </div>
               <div className="flex justify-end gap-2">
@@ -450,9 +456,11 @@ function GrievancesAdminContent() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg"
+                  disabled={updatingId !== null}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg disabled:opacity-60 inline-flex items-center gap-1.5"
                 >
-                  {tr('Confirm Update', 'स्थिती जतन करा')}
+                  {updatingId !== null && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{tr('Confirm Update', 'स्थिती जतन करा')}</span>
                 </button>
               </div>
             </form>

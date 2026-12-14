@@ -26,6 +26,7 @@ import {
   Menu,
   ChevronLeft,
   ShieldCheck,
+  X,
 } from 'lucide-react';
 
 interface SidebarItem {
@@ -38,7 +39,13 @@ interface SidebarItem {
   badgeTone?: 'rose' | 'amber' | 'blue';
 }
 
-export function Sidebar() {
+export function Sidebar({
+  mobileOpen = false,
+  onCloseMobile,
+}: {
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
+}) {
   const pathname = usePathname();
   const { user, activeWebsite, selectedSiteCode, hasModule, languagePreview, tr } = useAdmin();
   const [collapsed, setCollapsed] = useState(false);
@@ -232,6 +239,7 @@ export function Sidebar() {
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={() => onCloseMobile?.()}
                 title={collapsed ? tr(item.title, item.mrTitle) : undefined}
                 className={`flex items-center ${
                   collapsed ? 'justify-center px-2' : 'justify-between px-3'
@@ -275,57 +283,78 @@ export function Sidebar() {
   };
 
   return (
-    <aside
-      className={`${
-        collapsed ? 'w-[72px]' : 'w-64'
-      } bg-[#0f172a] text-slate-200 flex flex-col shrink-0 min-h-screen border-r border-slate-800 transition-all duration-200`}
-    >
-      {/* Brand Header */}
-      <div className="h-16 px-3.5 border-b border-slate-800/90 flex items-center justify-between">
-        {!collapsed ? (
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm shrink-0">
+    <>
+      {mobileOpen && (
+        <div
+          onClick={() => onCloseMobile?.()}
+          className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs lg:hidden"
+        />
+      )}
+      <aside
+        className={`${
+          collapsed ? 'w-64 lg:w-[72px]' : 'w-64'
+        } ${
+          mobileOpen ? 'fixed inset-y-0 left-0 z-50 flex' : 'hidden lg:flex'
+        } lg:sticky lg:top-0 lg:h-screen bg-[#0f172a] text-slate-200 flex-col shrink-0 border-r border-slate-800 transition-all duration-200`}
+      >
+        {/* Brand Header */}
+        <div className="h-16 px-3.5 border-b border-slate-800/90 flex items-center justify-between">
+          {!collapsed || mobileOpen ? (
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm shrink-0">
+                <Landmark className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-extrabold text-white tracking-tight leading-none">
+                  {tr('SGP-ERP', 'स्मार्ट ग्रा.पं. ERP')}
+                </p>
+                <p className="text-[10px] font-semibold text-blue-300 uppercase tracking-widest mt-1 truncate">
+                  {tr('Administrative Grid', 'प्रशासकीय प्रणाली')}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white mx-auto">
               <Landmark className="w-5 h-5" />
             </div>
-            <div className="min-w-0">
-              <p className="text-sm font-extrabold text-white tracking-tight leading-none">
-                {tr('SGP-ERP', 'स्मार्ट ग्रा.पं. ERP')}
-              </p>
-              <p className="text-[10px] font-semibold text-blue-300 uppercase tracking-widest mt-1 truncate">
-                {tr('Administrative Grid', 'प्रशासकीय प्रणाली')}
-              </p>
-            </div>
+          )}
+
+          <div className="flex items-center gap-1">
+            {onCloseMobile && (
+              <button
+                type="button"
+                onClick={onCloseMobile}
+                aria-label={tr('Close navigation menu', 'नेव्हिगेशन मेनू बंद करा')}
+                className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setCollapsed((prev) => !prev)}
+              title={collapsed ? tr('Expand sidebar', 'साइडबार उघडा') : tr('Collapse sidebar', 'साइडबार लहान करा')}
+              className={`hidden lg:inline-flex p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors ${
+                collapsed ? 'lg:hidden' : ''
+              }`}
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
           </div>
-        ) : (
-          <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white mx-auto">
-            <Landmark className="w-5 h-5" />
+        </div>
+
+        {collapsed && (
+          <div className="hidden lg:flex px-2 pt-2 justify-center">
+            <button
+              type="button"
+              onClick={() => setCollapsed(false)}
+              title={tr('Expand sidebar', 'साइडबार उघडा')}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
           </div>
         )}
-
-        <button
-          type="button"
-          onClick={() => setCollapsed((prev) => !prev)}
-          title={collapsed ? tr('Expand sidebar', 'साइडबार उघडा') : tr('Collapse sidebar', 'साइडबार लहान करा')}
-          className={`p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors ${
-            collapsed ? 'hidden' : ''
-          }`}
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </button>
-      </div>
-
-      {collapsed && (
-        <div className="px-2 pt-2 flex justify-center">
-          <button
-            type="button"
-            onClick={() => setCollapsed(false)}
-            title={tr('Expand sidebar', 'साइडबार उघडा')}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-          >
-            <Menu className="w-4 h-4" />
-          </button>
-        </div>
-      )}
 
       {/* Navigation */}
       <div className="flex-1 px-2.5 py-4 space-y-5 overflow-y-auto">
@@ -336,7 +365,7 @@ export function Sidebar() {
       </div>
 
       {/* Bottom Security / Portal Card */}
-      {!collapsed && (
+      {(!collapsed || mobileOpen) && (
         <div className="p-3 border-t border-slate-800/90 bg-slate-950/40">
           <div className="rounded-xl bg-slate-900/90 border border-slate-800 p-3 space-y-1.5">
             <div className="flex items-center gap-2">
@@ -356,5 +385,6 @@ export function Sidebar() {
         </div>
       )}
     </aside>
+    </>
   );
 }

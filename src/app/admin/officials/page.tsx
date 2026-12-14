@@ -5,6 +5,7 @@ import { useAdmin } from '@/context/AdminContext';
 import { OfficialData } from '@/types';
 import { ModuleGuard, PageHeader } from '@/components/layout/PageHeader';
 import { BilingualField } from '@/components/ui/BilingualField';
+import { MediaUploadField } from '@/components/ui/MediaUploadField';
 import { COMMON_CATEGORY_LABELS, labelOf } from '@/lib/i18n';
 import { ensureBilingual } from '@/lib/translateClient';
 import {
@@ -36,6 +37,7 @@ function OfficialsAdminContent() {
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [modalOpen, setModalOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [editingOfficial, setEditingOfficial] = useState<OfficialData | null>(null);
 
   const [formData, setFormData] = useState<Partial<OfficialData>>({
@@ -117,6 +119,8 @@ function OfficialsAdminContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
     try {
       const [name, designation] = await Promise.all([
         ensureBilingual(formData.name, languagePreview),
@@ -143,6 +147,8 @@ function OfficialsAdminContent() {
       }
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : 'Failed to save official');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -327,7 +333,12 @@ function OfficialsAdminContent() {
 
       {/* Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !saving) setModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+        >
           <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 max-h-[90vh] overflow-y-auto border border-slate-200">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <h3 className="font-extrabold text-slate-900 text-base">
@@ -380,7 +391,7 @@ function OfficialsAdminContent() {
                         roleCategory: e.target.value as OfficialData['roleCategory'],
                       })
                     }
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   >
                     <option value="sarpanch">सरपंच (Sarpanch)</option>
                     <option value="upsarpanch">उपसरपंच (Up-Sarpanch)</option>
@@ -401,7 +412,7 @@ function OfficialsAdminContent() {
                       setFormData({ ...formData, wardNumber: parseInt(e.target.value, 10) || null })
                     }
                     placeholder="1, 2, 3..."
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
 
@@ -415,7 +426,7 @@ function OfficialsAdminContent() {
                     onChange={(e) =>
                       setFormData({ ...formData, order: parseInt(e.target.value, 10) || 1 })
                     }
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
               </div>
@@ -430,7 +441,7 @@ function OfficialsAdminContent() {
                     value={formData.phone || ''}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     placeholder="+91 ..."
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
                 <div>
@@ -442,23 +453,21 @@ function OfficialsAdminContent() {
                     value={formData.email || ''}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="official@gmail.com"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  {tr('Photo URL', 'छायाचित्र लिंक (URL)')}
-                </label>
-                <input
-                  type="text"
-                  value={formData.photoUrl || ''}
-                  onChange={(e) => setFormData({ ...formData, photoUrl: e.target.value })}
-                  placeholder="https://..."
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg font-mono text-xs"
-                />
-              </div>
+              <MediaUploadField
+                label={tr('Official Photo', 'पदाधिकारी छायाचित्र')}
+                value={formData.photoUrl || ''}
+                onChange={(nextUrl) => setFormData({ ...formData, photoUrl: nextUrl })}
+                siteCode={selectedSiteCode}
+                previewMode="avatar"
+                placeholder="https://... or upload portrait"
+                uploadLabelEn="Upload Photo"
+                uploadLabelMr="फोटो अपलोड"
+              />
 
               <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
                 <button
@@ -470,9 +479,11 @@ function OfficialsAdminContent() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-xs"
+                  disabled={saving}
+                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-xs disabled:opacity-60 inline-flex items-center gap-1.5"
                 >
-                  {tr('Save Official', 'पदाधिकारी जतन करा')}
+                  {saving && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{saving ? tr('Saving...', 'जतन होत आहे...') : tr('Save Official', 'पदाधिकारी जतन करा')}</span>
                 </button>
               </div>
             </form>

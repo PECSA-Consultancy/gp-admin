@@ -5,6 +5,7 @@ import { useAdmin } from '@/context/AdminContext';
 import { FacilityData } from '@/types';
 import { ModuleGuard, PageHeader } from '@/components/layout/PageHeader';
 import { BilingualField } from '@/components/ui/BilingualField';
+import { MediaUploadField } from '@/components/ui/MediaUploadField';
 import { COMMON_CATEGORY_LABELS, labelOf } from '@/lib/i18n';
 import { ensureBilingual } from '@/lib/translateClient';
 import {
@@ -25,6 +26,7 @@ function FacilitiesAdminContent() {
   const [facilities, setFacilities] = useState<FacilityData[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [editingItem, setEditingItem] = useState<FacilityData | null>(null);
 
   const [formData, setFormData] = useState<Partial<FacilityData>>({
@@ -95,6 +97,8 @@ function FacilitiesAdminContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
     try {
       const [name, description] = await Promise.all([
         ensureBilingual(formData.name, languagePreview),
@@ -121,6 +125,8 @@ function FacilitiesAdminContent() {
       }
     } catch (err: any) {
       alert(err.message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -178,6 +184,16 @@ function FacilitiesAdminContent() {
                   </span>
                 </div>
 
+                {f.photoUrl && (
+                  <div className="h-32 w-full rounded-lg overflow-hidden border border-slate-100 bg-slate-100">
+                    <img
+                      src={f.photoUrl}
+                      alt={f.name?.[languagePreview] || f.name?.en || 'Facility'}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+
                 <div>
                   <h3 className="font-bold text-slate-900 text-base">
                     {f.name?.[languagePreview] || f.name?.mr || f.name?.en}
@@ -224,7 +240,12 @@ function FacilitiesAdminContent() {
 
       {/* Modal Dialog */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !saving) setModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+        >
           <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto border border-slate-200">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <h3 className="font-bold text-slate-900 text-base">
@@ -259,7 +280,7 @@ function FacilitiesAdminContent() {
                   <select
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   >
                     <option value="education">शिक्षण (Education)</option>
                     <option value="health">आरोग्य (Healthcare)</option>
@@ -281,7 +302,7 @@ function FacilitiesAdminContent() {
                     onChange={(e) =>
                       setFormData({ ...formData, count: parseInt(e.target.value) || 1 })
                     }
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
 
@@ -295,7 +316,7 @@ function FacilitiesAdminContent() {
                     onChange={(e) =>
                       setFormData({ ...formData, order: parseInt(e.target.value, 10) || 1 })
                     }
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
               </div>
@@ -312,9 +333,20 @@ function FacilitiesAdminContent() {
                     'e.g. Near Main Bus Stand / Ward No. 2',
                     'उदा. मुख्य बस स्थानकाजवळ / वॉर्ड क्र. २'
                   )}
-                  className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
+                  className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                 />
               </div>
+
+              <MediaUploadField
+                label={tr('Facility Photo (Optional)', 'सुविधेचे छायाचित्र (ऐच्छिक)')}
+                value={formData.photoUrl || ''}
+                onChange={(nextUrl) => setFormData({ ...formData, photoUrl: nextUrl })}
+                siteCode={selectedSiteCode}
+                previewMode="banner"
+                placeholder="https://... or upload photo"
+                uploadLabelEn="Upload Photo"
+                uploadLabelMr="फोटो अपलोड"
+              />
 
               <BilingualField
                 type="textarea"
@@ -335,9 +367,11 @@ function FacilitiesAdminContent() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-xs"
+                  disabled={saving}
+                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-xs disabled:opacity-60 inline-flex items-center gap-1.5"
                 >
-                  {tr('Save Facility', 'सुविधा जतन करा')}
+                  {saving && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{saving ? tr('Saving...', 'जतन होत आहे...') : tr('Save Facility', 'सुविधा जतन करा')}</span>
                 </button>
               </div>
             </form>

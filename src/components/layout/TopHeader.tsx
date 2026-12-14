@@ -12,9 +12,10 @@ import {
   Check,
   PlusCircle,
   ShieldCheck,
+  Menu,
 } from 'lucide-react';
 
-export function TopHeader() {
+export function TopHeader({ onOpenMobileMenu }: { onOpenMobileMenu?: () => void }) {
   const {
     user,
     websites,
@@ -61,8 +62,18 @@ export function TopHeader() {
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-slate-200">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 min-h-16 py-2">
-        {/* Left: Active Gram Panchayat Identity & Metadata */}
-        <div className="flex items-center gap-3 min-w-0">
+        {/* Left: Mobile Drawer Toggle & Active Gram Panchayat Identity */}
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          {onOpenMobileMenu && (
+            <button
+              type="button"
+              onClick={onOpenMobileMenu}
+              aria-label={tr('Open navigation menu', 'नेव्हिगेशन मेनू उघडा')}
+              className="lg:hidden p-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 shrink-0"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+          )}
           <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 border border-blue-200 flex items-center justify-center shrink-0">
             <Building2 className="w-5 h-5" />
           </div>
@@ -158,7 +169,7 @@ export function TopHeader() {
                     className="fixed inset-0 z-40"
                     onClick={() => setDropdownOpen(false)}
                   />
-                  <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-slate-200 z-50 py-2">
+                  <div className="absolute right-0 mt-2 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-xl border border-slate-200 z-50 py-2">
                     <div className="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
                       <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                         {tr('Switch GP Website', 'ग्रामपंचायत निवडा')} ({websites.length})

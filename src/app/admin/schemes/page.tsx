@@ -27,6 +27,7 @@ function SchemesAdminContent() {
   const [schemes, setSchemes] = useState<SchemeData[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [editingScheme, setEditingScheme] = useState<SchemeData | null>(null);
 
   const [formData, setFormData] = useState<Partial<SchemeData>>({
@@ -105,6 +106,8 @@ function SchemesAdminContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
     try {
       const [title, shortDescription, benefits] = await Promise.all([
         ensureBilingual(formData.title, languagePreview),
@@ -138,6 +141,8 @@ function SchemesAdminContent() {
       }
     } catch (err: any) {
       alert(err.message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -296,7 +301,12 @@ function SchemesAdminContent() {
 
       {/* Modal Dialog */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !saving) setModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+        >
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto border border-slate-200">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <h3 className="font-bold text-slate-900 text-base">
@@ -331,7 +341,7 @@ function SchemesAdminContent() {
                   <select
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   >
                     <option value="agriculture">कृषी (Agriculture)</option>
                     <option value="housing">घरकुल (Housing)</option>
@@ -350,7 +360,7 @@ function SchemesAdminContent() {
                   <select
                     value={formData.sponsor}
                     onChange={(e) => setFormData({ ...formData, sponsor: e.target.value as any })}
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   >
                     <option value="central">केंद्र शासन (Central Govt)</option>
                     <option value="state">महाराष्ट्र शासन (State Govt)</option>
@@ -368,7 +378,7 @@ function SchemesAdminContent() {
                     onChange={(e) =>
                       setFormData({ ...formData, order: parseInt(e.target.value) || 1 })
                     }
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
               </div>
@@ -402,7 +412,7 @@ function SchemesAdminContent() {
                     value={docInput}
                     onChange={(e) => setDocInput(e.target.value)}
                     placeholder={tr('e.g. Aadhaar Card, 7/12 Extract...', 'उदा. आधार कार्ड, ७/१२ उतारा...')}
-                    className="flex-1 p-2 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="flex-1 p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
@@ -446,7 +456,7 @@ function SchemesAdminContent() {
                   value={formData.applyUrl || ''}
                   onChange={(e) => setFormData({ ...formData, applyUrl: e.target.value })}
                   placeholder="https://pmayg.nic.in/..."
-                  className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-mono"
+                  className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-mono text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                 />
               </div>
 
@@ -460,9 +470,11 @@ function SchemesAdminContent() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-xs"
+                  disabled={saving}
+                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-xs disabled:opacity-60 inline-flex items-center gap-1.5"
                 >
-                  {tr('Save Scheme', 'योजना जतन करा')}
+                  {saving && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{saving ? tr('Saving...', 'जतन होत आहे...') : tr('Save Scheme', 'योजना जतन करा')}</span>
                 </button>
               </div>
             </form>

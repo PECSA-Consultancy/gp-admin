@@ -6,6 +6,7 @@ import { useAdmin } from '@/context/AdminContext';
 import { PageSectionData, PageSlug } from '@/types';
 import { ModuleGuard } from '@/components/layout/PageHeader';
 import { BilingualField } from '@/components/ui/BilingualField';
+import { MediaUploadField } from '@/components/ui/MediaUploadField';
 import {
   Layers,
   Save,
@@ -463,37 +464,25 @@ function PageStudioContent() {
                       <div className="p-4 bg-white rounded-xl border border-slate-200 space-y-3">
                         <div className="flex items-center gap-2">
                           <ImageIcon className="w-4 h-4 text-emerald-600" />
-                          <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                          <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                             Section Media / Image Banner
-                          </label>
+                          </span>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
-                          <div className="sm:col-span-2">
-                            <input
-                              type="text"
-                              value={section.media?.[0]?.url || ''}
-                              onChange={(e) => {
-                                const currentMedia = section.media || [];
-                                const first = currentMedia[0] || { type: 'image', url: '' };
-                                handleFieldChange(section._id!, ['media'], [{ ...first, url: e.target.value }]);
-                              }}
-                              placeholder="Image URL (e.g. https://images.unsplash.com/...)"
-                              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono text-slate-900 focus:bg-white focus:ring-2 focus:ring-emerald-500"
-                            />
-                            <p className="text-[11px] text-slate-400 mt-1">
-                              Supports Unsplash images, CDN URLs, or local media uploads.
-                            </p>
-                          </div>
-                          {section.media?.[0]?.url && (
-                            <div className="relative h-20 w-full rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
-                              <img
-                                src={section.media[0].url}
-                                alt="Preview"
-                                className="w-full h-full object-cover"
-                              />
-                            </div>
-                          )}
-                        </div>
+                        <MediaUploadField
+                          label="Banner / Section Image"
+                          value={section.media?.[0]?.url || ''}
+                          onChange={(nextUrl) => {
+                            const currentMedia = section.media || [];
+                            const first = currentMedia[0] || { type: 'image', url: '' };
+                            handleFieldChange(section._id!, ['media'], [{ ...first, url: nextUrl }]);
+                          }}
+                          siteCode={selectedSiteCode}
+                          previewMode="banner"
+                          placeholder="Image URL (e.g. https://images.unsplash.com/...) or upload"
+                          helperText="Supports uploaded images, Unsplash links, or CDN URLs."
+                          uploadLabelEn="Upload Banner"
+                          uploadLabelMr="बॅनर अपलोड"
+                        />
                       </div>
 
                       {/* Specialized Data Editors Based on Section Type */}
@@ -516,7 +505,7 @@ function PageStudioContent() {
                                     handleFieldChange(section._id!, ['data', 'primaryBtnText', 'en'], e.target.value)
                                   }
                                   placeholder="EN: Citizen Services"
-                                  className="p-2 bg-white border border-slate-300 rounded text-xs"
+                                  className="p-2 bg-white border border-slate-300 rounded text-xs text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
                                 />
                                 <input
                                   type="text"
@@ -525,7 +514,7 @@ function PageStudioContent() {
                                     handleFieldChange(section._id!, ['data', 'primaryBtnText', 'mr'], e.target.value)
                                   }
                                   placeholder="MR: नागरिक सेवा"
-                                  className="p-2 bg-white border border-slate-300 rounded text-xs"
+                                  className="p-2 bg-white border border-slate-300 rounded text-xs text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
                                 />
                               </div>
                             </div>
@@ -540,7 +529,7 @@ function PageStudioContent() {
                                   handleFieldChange(section._id!, ['data', 'primaryBtnLink'], e.target.value)
                                 }
                                 placeholder="/services"
-                                className="w-full p-2 bg-white border border-slate-300 rounded text-xs"
+                                className="w-full p-2 bg-white border border-slate-300 rounded text-xs text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
                               />
                             </div>
 
@@ -556,7 +545,7 @@ function PageStudioContent() {
                                     handleFieldChange(section._id!, ['data', 'badgeText', 'en'], e.target.value)
                                   }
                                   placeholder="EN: ISO Certified"
-                                  className="p-2 bg-white border border-slate-300 rounded text-xs"
+                                  className="p-2 bg-white border border-slate-300 rounded text-xs text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
                                 />
                                 <input
                                   type="text"
@@ -565,7 +554,7 @@ function PageStudioContent() {
                                     handleFieldChange(section._id!, ['data', 'badgeText', 'mr'], e.target.value)
                                   }
                                   placeholder="MR: आयएसओ मानांकित"
-                                  className="p-2 bg-white border border-slate-300 rounded text-xs"
+                                  className="p-2 bg-white border border-slate-300 rounded text-xs text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
                                 />
                               </div>
                             </div>
@@ -595,7 +584,7 @@ function PageStudioContent() {
                                       updatedStats[sIdx] = { ...st, label: { ...st.label, mr: e.target.value } };
                                       handleFieldChange(section._id!, ['data', 'stats'], updatedStats);
                                     }}
-                                    className="w-full p-1 border border-slate-200 rounded font-medium"
+                                    className="w-full p-1 border border-slate-200 rounded font-medium text-slate-900 bg-white focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
                                   />
                                 </div>
                                 <div>
@@ -609,7 +598,7 @@ function PageStudioContent() {
                                       updatedStats[sIdx] = { ...st, label: { ...st.label, en: e.target.value } };
                                       handleFieldChange(section._id!, ['data', 'stats'], updatedStats);
                                     }}
-                                    className="w-full p-1 border border-slate-200 rounded"
+                                    className="w-full p-1 border border-slate-200 rounded text-slate-900 bg-white focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
                                   />
                                 </div>
                                 <div>
@@ -623,7 +612,7 @@ function PageStudioContent() {
                                       updatedStats[sIdx] = { ...st, value: e.target.value };
                                       handleFieldChange(section._id!, ['data', 'stats'], updatedStats);
                                     }}
-                                    className="w-full p-1 border border-slate-200 rounded font-bold text-emerald-700"
+                                    className="w-full p-1 border border-slate-200 rounded font-bold text-emerald-700 bg-white focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
                                   />
                                 </div>
                                 <div>
@@ -637,7 +626,7 @@ function PageStudioContent() {
                                       updatedStats[sIdx] = { ...st, unit: { mr: e.target.value, en: e.target.value } };
                                       handleFieldChange(section._id!, ['data', 'stats'], updatedStats);
                                     }}
-                                    className="w-full p-1 border border-slate-200 rounded"
+                                    className="w-full p-1 border border-slate-200 rounded text-slate-900 bg-white focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
                                   />
                                 </div>
                               </div>
@@ -665,7 +654,7 @@ function PageStudioContent() {
                                   onChange={(e) =>
                                     handleFieldChange(section._id!, ['data', 'sarpanch', 'name', 'mr'], e.target.value)
                                   }
-                                  className="w-full p-1.5 border border-slate-200 rounded mb-1"
+                                  className="w-full p-1.5 bg-white border border-slate-200 rounded mb-1 text-slate-900 placeholder:text-slate-400"
                                   placeholder="नाव (मराठी)"
                                 />
                                 <input
@@ -674,7 +663,7 @@ function PageStudioContent() {
                                   onChange={(e) =>
                                     handleFieldChange(section._id!, ['data', 'sarpanch', 'name', 'en'], e.target.value)
                                   }
-                                  className="w-full p-1.5 border border-slate-200 rounded"
+                                  className="w-full p-1.5 bg-white border border-slate-200 rounded text-slate-900 placeholder:text-slate-400"
                                   placeholder="Name (English)"
                                 />
                               </div>
@@ -686,7 +675,7 @@ function PageStudioContent() {
                                   onChange={(e) =>
                                     handleFieldChange(section._id!, ['data', 'sarpanch', 'message', 'mr'], e.target.value)
                                   }
-                                  className="w-full p-1.5 border border-slate-200 rounded"
+                                  className="w-full p-1.5 bg-white border border-slate-200 rounded text-slate-900 placeholder:text-slate-400"
                                 />
                               </div>
                             </div>
@@ -701,7 +690,7 @@ function PageStudioContent() {
                                   onChange={(e) =>
                                     handleFieldChange(section._id!, ['data', 'gramsevak', 'name', 'mr'], e.target.value)
                                   }
-                                  className="w-full p-1.5 border border-slate-200 rounded mb-1"
+                                  className="w-full p-1.5 bg-white border border-slate-200 rounded mb-1 text-slate-900 placeholder:text-slate-400"
                                   placeholder="नाव (मराठी)"
                                 />
                                 <input
@@ -710,7 +699,7 @@ function PageStudioContent() {
                                   onChange={(e) =>
                                     handleFieldChange(section._id!, ['data', 'gramsevak', 'name', 'en'], e.target.value)
                                   }
-                                  className="w-full p-1.5 border border-slate-200 rounded"
+                                  className="w-full p-1.5 bg-white border border-slate-200 rounded text-slate-900 placeholder:text-slate-400"
                                   placeholder="Name (English)"
                                 />
                               </div>
@@ -722,7 +711,7 @@ function PageStudioContent() {
                                   onChange={(e) =>
                                     handleFieldChange(section._id!, ['data', 'gramsevak', 'message', 'mr'], e.target.value)
                                   }
-                                  className="w-full p-1.5 border border-slate-200 rounded"
+                                  className="w-full p-1.5 bg-white border border-slate-200 rounded text-slate-900 placeholder:text-slate-400"
                                 />
                               </div>
                             </div>

@@ -22,6 +22,7 @@ import {
   GalleryItem,
   Facility,
   Grievance,
+  MediaAsset,
 } from '@/models';
 import {
   SEED_WEBSITES,
@@ -593,4 +594,61 @@ export async function saveGrievance(data: GrievanceData): Promise<GrievanceData>
     });
   }
   return mongoSaveTenantDoc(Grievance, data);
+}
+
+// 11. MEDIA ASSETS (Persistent MongoDB Binary Store for Netlify Serverless)
+export interface StoredMediaAsset {
+  _id: string;
+  siteCode: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+  data: Buffer;
+  uploadedBy?: string;
+}
+
+export async function saveMediaAsset(input: {
+  siteCode: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+  data: Buffer;
+  uploadedBy?: string;
+}): Promise<Omit<StoredMediaAsset, 'data'>> {
+  await requireDB();
+  const created = await MediaAsset.create(input);
+  return {
+    _id: String(created._id),
+    siteCode: created.siteCode,
+    filename: created.filename,
+    mimeType: created.mimeType,
+    size: created.size,
+    uploadedBy: created.uploadedBy,
+  };
+}
+
+export async function getMediaAssetById(id: string): Promise<StoredMediaAsset | null> {
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return null;
+  }
+  await requireDB();
+  const doc = await MediaAsset.findById(id).lean();
+  if (!doc || !doc.data) return null;
+
+  const raw = doc.data as unknown;
+  const buf = Buffer.isBuffer(raw)
+    ? raw
+    : Buffer.from(
+        (raw as { buffer?: Uint8Array }).buffer ?? (raw as Uint8Array)
+      );
+
+  return {
+    _id: String(doc._id),
+    siteCode: doc.siteCode,
+    filename: doc.filename,
+    mimeType: doc.mimeType,
+    size: doc.size,
+    data: buf,
+    uploadedBy: doc.uploadedBy,
+  };
 }

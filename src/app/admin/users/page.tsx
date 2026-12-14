@@ -26,6 +26,7 @@ function UsersAdminContent() {
   const [users, setUsers] = useState<UserData[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [editingUser, setEditingUser] = useState<UserData | null>(null);
 
   const [formData, setFormData] = useState<Partial<UserData>>({
@@ -129,6 +130,8 @@ function UsersAdminContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
     try {
       const url = editingUser?._id ? `/api/users/${editingUser._id}` : '/api/users';
       const method = editingUser?._id ? 'PUT' : 'POST';
@@ -148,6 +151,8 @@ function UsersAdminContent() {
       }
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : 'Failed to save user');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -317,7 +322,12 @@ function UsersAdminContent() {
 
       {/* Create / Edit Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !saving) setModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+        >
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 max-h-[92vh] overflow-y-auto border border-slate-200">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-2">
@@ -349,7 +359,7 @@ function UsersAdminContent() {
                     value={formData.name || ''}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder={tr('e.g. Mohanlal Daani', 'उदा. मोहनलाल दाणी')}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
                 <div>
@@ -364,7 +374,7 @@ function UsersAdminContent() {
                       'e.g. Website Admin / Tax Collector / Sarpanch',
                       'उदा. वेबसाइट ॲडमिन / कर संकलक / सरपंच'
                     )}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
               </div>
@@ -380,7 +390,7 @@ function UsersAdminContent() {
                     value={formData.username || ''}
                     onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                     placeholder="e.g. gankhaira_gp"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg font-mono text-sm"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
                 <div>
@@ -393,7 +403,7 @@ function UsersAdminContent() {
                     value={formData.email || ''}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="user@gp.in"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
                 <div>
@@ -406,7 +416,7 @@ function UsersAdminContent() {
                     value={formData.password || ''}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     placeholder="••••••••"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg font-mono text-sm"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
               </div>
@@ -419,7 +429,7 @@ function UsersAdminContent() {
                   <select
                     value={formData.role}
                     onChange={(e) => setFormData({ ...formData, role: e.target.value as UserRole })}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   >
                     <option value="admin">
                       {tr('GP User (Multi-Module Scoped)', 'ग्रामपंचायत वापरकर्ता (विभागनिहाय)')}
@@ -438,7 +448,7 @@ function UsersAdminContent() {
                     <select
                       value={formData.siteCode || ''}
                       onChange={(e) => setFormData({ ...formData, siteCode: e.target.value })}
-                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                     >
                       {websites.map((w) => (
                         <option key={w.siteCode} value={w.siteCode}>
@@ -458,7 +468,7 @@ function UsersAdminContent() {
                     onChange={(e) =>
                       setFormData({ ...formData, isActive: e.target.value === 'active' })
                     }
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   >
                     <option value="active">{tr('Active', 'सक्रिय')}</option>
                     <option value="disabled">{tr('Disabled', 'बंद')}</option>
@@ -561,9 +571,13 @@ function UsersAdminContent() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-xs"
+                  disabled={saving}
+                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-xs disabled:opacity-60 inline-flex items-center gap-1.5"
                 >
-                  {tr('Save User Account', 'वापरकर्ता जतन करा')}
+                  {saving && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                  <span>
+                    {saving ? tr('Saving...', 'जतन होत आहे...') : tr('Save User Account', 'वापरकर्ता जतन करा')}
+                  </span>
                 </button>
               </div>
             </form>

@@ -5,6 +5,7 @@ import { useAdmin } from '@/context/AdminContext';
 import { NoticeData } from '@/types';
 import { ModuleGuard, PageHeader } from '@/components/layout/PageHeader';
 import { BilingualField } from '@/components/ui/BilingualField';
+import { MediaUploadField } from '@/components/ui/MediaUploadField';
 import { COMMON_CATEGORY_LABELS, labelOf } from '@/lib/i18n';
 import { ensureBilingual } from '@/lib/translateClient';
 import {
@@ -38,6 +39,7 @@ function NoticesAdminContent() {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [modalOpen, setModalOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [editingNotice, setEditingNotice] = useState<NoticeData | null>(null);
 
   const [formData, setFormData] = useState<Partial<NoticeData>>({
@@ -111,6 +113,8 @@ function NoticesAdminContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
     try {
       const [title, description] = await Promise.all([
         ensureBilingual(formData.title, languagePreview),
@@ -137,6 +141,8 @@ function NoticesAdminContent() {
       }
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : 'Failed to save notice');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -315,7 +321,12 @@ function NoticesAdminContent() {
 
       {/* Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !saving) setModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+        >
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto border border-slate-200">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <h3 className="font-extrabold text-slate-900 text-base">
@@ -357,7 +368,7 @@ function NoticesAdminContent() {
                         category: e.target.value as NoticeData['category'],
                       })
                     }
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   >
                     <option value="gram_sabha">ग्रामसभा (Gram Sabha)</option>
                     <option value="important">महत्त्वाचे (Important)</option>
@@ -376,7 +387,7 @@ function NoticesAdminContent() {
                     type="date"
                     value={formData.publishDate}
                     onChange={(e) => setFormData({ ...formData, publishDate: e.target.value })}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
 
@@ -392,7 +403,7 @@ function NoticesAdminContent() {
                         status: e.target.value as NoticeData['status'],
                       })
                     }
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                   >
                     <option value="published">{tr('Published', 'प्रकाशित')}</option>
                     <option value="draft">{tr('Draft', 'मसुदा')}</option>
@@ -412,18 +423,17 @@ function NoticesAdminContent() {
                 mrPlaceholder="सूचनेचा तपशील मराठीत"
               />
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  {tr('Attachment / PDF Download URL (Optional)', 'जोडपत्र / PDF लिंक (ऐच्छिक)')}
-                </label>
-                <input
-                  type="text"
-                  value={formData.fileUrl || ''}
-                  onChange={(e) => setFormData({ ...formData, fileUrl: e.target.value })}
-                  placeholder="https://.../notice.pdf"
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono text-slate-900"
-                />
-              </div>
+              <MediaUploadField
+                label={tr('Attachment / PDF or Image (Optional)', 'जोडपत्र / PDF किंवा फोटो (ऐच्छिक)')}
+                value={formData.fileUrl || ''}
+                onChange={(nextUrl) => setFormData({ ...formData, fileUrl: nextUrl })}
+                siteCode={selectedSiteCode}
+                accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf"
+                previewMode="file"
+                placeholder="https://.../notice.pdf or upload PDF/image"
+                uploadLabelEn="Upload PDF / Image"
+                uploadLabelMr="PDF / फोटो अपलोड"
+              />
 
               <div className="flex items-center gap-2 pt-1">
                 <input
@@ -448,9 +458,11 @@ function NoticesAdminContent() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-xs"
+                  disabled={saving}
+                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-xs disabled:opacity-60 inline-flex items-center gap-1.5"
                 >
-                  {tr('Save Notice', 'सूचना जतन करा')}
+                  {saving && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{saving ? tr('Saving...', 'जतन होत आहे...') : tr('Save Notice', 'सूचना जतन करा')}</span>
                 </button>
               </div>
             </form>
