@@ -195,7 +195,90 @@ function OfficialsAdminContent() {
           title={tr('No officials match your filter', 'शोध निकषांनुसार पदाधिकारी आढळले नाहीत')}
         />
       ) : (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+        <>
+          {/* Mobile & Tablet Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 lg:hidden">
+            {filtered.map((o) => (
+              <div
+                key={o._id}
+                className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-11 h-11 rounded-full overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
+                      {o.photoUrl ? (
+                        <img src={o.photoUrl} alt="Photo" className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-slate-400">
+                          <User className="w-5 h-5" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-bold text-slate-900 text-sm truncate">
+                        {o.name?.[languagePreview] || o.name?.mr || o.name?.en}
+                      </p>
+                      <p className="text-[11px] text-slate-500 truncate">
+                        {languagePreview === 'mr' ? o.name?.en : o.name?.mr}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
+                    {o.designation?.[languagePreview] || o.designation?.mr || o.designation?.en}
+                  </span>
+                </div>
+
+                <div className="text-xs text-slate-600 space-y-1">
+                  {o.wardNumber && (
+                    <p className="text-[11px] text-slate-500">
+                      {tr('Ward #', 'वॉर्ड क्र. ')}
+                      {o.wardNumber}
+                    </p>
+                  )}
+                  {o.phone && (
+                    <p className="flex items-center gap-1.5 font-mono text-slate-800">
+                      <Phone className="w-3.5 h-3.5 text-slate-400" />
+                      <span>{o.phone}</span>
+                    </p>
+                  )}
+                  {o.email && (
+                    <p className="flex items-center gap-1.5 text-slate-700 truncate">
+                      <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span className="truncate">{o.email}</span>
+                    </p>
+                  )}
+                </div>
+
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-slate-400">
+                    {o.termStart
+                      ? `${tr('Term:', 'कार्यकाळ:')} ${o.termStart} – ${o.termEnd || tr('Present', 'सध्या')}`
+                      : `#${o.order}`}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEdit(o)}
+                      className="px-2.5 py-1.5 text-blue-700 bg-blue-50 hover:bg-blue-100 font-bold rounded-lg inline-flex items-center gap-1"
+                    >
+                      <Edit className="w-3.5 h-3.5" />
+                      <span>{tr('Edit', 'संपादित')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(o._id)}
+                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop 5-Column ERP Officials Table */}
+          <div className="hidden lg:block bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
@@ -287,7 +370,8 @@ function OfficialsAdminContent() {
               </tbody>
             </table>
           </div>
-        </div>
+          </div>
+        </>
       )}
 
       {/* Modal */}

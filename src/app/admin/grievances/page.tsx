@@ -368,12 +368,12 @@ function GrievancesAdminContent() {
                 )}
               </div>
 
-              <div className="flex flex-col items-end gap-2 shrink-0 text-xs">
-                <div className="text-right text-slate-600">
+              <div className="flex flex-col items-start sm:items-end gap-2 shrink-0 text-xs w-full sm:w-auto pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                <div className="text-left sm:text-right text-slate-600">
                   <p className="font-bold text-slate-900">{g.citizenName}</p>
                   <p className="font-mono">{g.mobile}</p>
                   {g.email && (
-                    <p className="flex items-center gap-1 justify-end text-[11px]">
+                    <p className="flex items-center gap-1 sm:justify-end text-[11px]">
                       <Mail className="w-3 h-3" />
                       {g.email}
                     </p>
@@ -411,9 +411,9 @@ function GrievancesAdminContent() {
           onClick={(e) => {
             if (e.target === e.currentTarget && updatingId === null) setRemarkTarget(null);
           }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-xs"
         >
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl max-w-md w-full p-4 sm:p-6 border border-slate-200">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="font-extrabold text-slate-900 text-sm">
                 {tr('Update Ticket Status', 'तक्रार स्थिती अद्ययावत करा')} (
@@ -446,18 +446,18 @@ function GrievancesAdminContent() {
                   className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
                 />
               </div>
-              <div className="flex justify-end gap-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setRemarkTarget(null)}
-                  className="px-4 py-2 border border-slate-300 rounded-lg font-semibold text-slate-700"
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-2 border border-slate-300 rounded-lg font-semibold text-slate-700"
                 >
                   {tr('Cancel', 'रद्द करा')}
                 </button>
                 <button
                   type="submit"
                   disabled={updatingId !== null}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg disabled:opacity-60 inline-flex items-center gap-1.5"
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg disabled:opacity-60 inline-flex items-center justify-center gap-1.5"
                 >
                   {updatingId !== null && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                   <span>{tr('Confirm Update', 'स्थिती जतन करा')}</span>

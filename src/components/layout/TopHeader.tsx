@@ -60,9 +60,9 @@ export function TopHeader({ onOpenMobileMenu }: { onOpenMobileMenu?: () => void 
 
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-slate-200">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 min-h-16 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 min-h-16 py-2">
         {/* Left: Mobile Drawer Toggle & Active Gram Panchayat Identity */}
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
           {onOpenMobileMenu && (
             <button
               type="button"
@@ -74,7 +74,7 @@ export function TopHeader({ onOpenMobileMenu }: { onOpenMobileMenu?: () => void 
             </button>
           )}
           <div
-            className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+            className={`hidden sm:flex w-10 h-10 rounded-xl border items-center justify-center shrink-0 ${
               isSuperAdmin && !isEditingWebsite
                 ? 'bg-purple-50 text-purple-600 border-purple-200'
                 : 'bg-blue-50 text-blue-600 border-blue-200'
@@ -142,7 +142,7 @@ export function TopHeader({ onOpenMobileMenu }: { onOpenMobileMenu?: () => void 
         </div>
 
         {/* Right: Controls */}
-        <div className="flex items-center gap-2 sm:gap-3 ml-auto">
+        <div className="flex items-center gap-1.5 sm:gap-3 ml-auto shrink-0">
           {/* Live Date/Time Pill */}
           {nowText && (
             <div className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-[11px] font-medium text-slate-600">

@@ -300,10 +300,10 @@ export function Sidebar({
       )}
       <aside
         className={`${
-          collapsed ? 'w-64 lg:w-[72px]' : 'w-64'
+          collapsed ? 'w-[82vw] max-w-72 sm:w-64 lg:w-[72px]' : 'w-[82vw] max-w-72 sm:w-64'
         } ${
-          mobileOpen ? 'fixed inset-y-0 left-0 z-50 flex' : 'hidden lg:flex'
-        } lg:sticky lg:top-0 lg:h-screen bg-[#0f172a] text-slate-200 flex-col shrink-0 border-r border-slate-800 transition-all duration-200`}
+          mobileOpen ? 'fixed inset-y-0 left-0 z-50 flex h-dvh' : 'hidden lg:flex'
+        } lg:sticky lg:top-0 lg:h-dvh bg-[#0f172a] text-slate-200 flex-col shrink-0 border-r border-slate-800 transition-all duration-200`}
       >
         {/* Brand Header */}
         <div className="h-16 px-3.5 border-b border-slate-800/90 flex items-center justify-between">

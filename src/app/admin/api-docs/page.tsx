@@ -162,21 +162,21 @@ const officialsRes = await fetch('${baseUrl}/api/public/v1/rengepar?resource=off
                 <p className="text-xs text-slate-500 mt-0.5">{ep.desc}</p>
               </div>
 
-              <div className="flex items-center gap-2 self-start sm:self-center">
-                <span className="text-xs font-black uppercase px-2.5 py-1 rounded-md bg-emerald-600 text-white font-mono">
+              <div className="flex flex-wrap items-center gap-2 self-start sm:self-center max-w-full">
+                <span className="text-xs font-black uppercase px-2.5 py-1 rounded-md bg-emerald-600 text-white font-mono shrink-0">
                   {ep.method}
                 </span>
-                <span className="text-xs font-mono text-slate-700 bg-slate-100 px-3 py-1 rounded-md border border-slate-200 truncate max-w-xs">
+                <span className="text-xs font-mono text-slate-700 bg-slate-100 px-3 py-1 rounded-md border border-slate-200 break-all sm:truncate sm:max-w-xs">
                   {ep.path}
                 </span>
               </div>
             </div>
 
-            <div className="p-5 bg-slate-950 text-slate-100 font-mono text-xs relative overflow-x-auto">
+            <div className="p-4 sm:p-5 bg-slate-950 text-slate-100 font-mono text-xs relative overflow-x-auto">
               <button
                 type="button"
                 onClick={() => copyToClipboard(ep.snippet, idx)}
-                className="absolute top-4 right-4 p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors flex items-center gap-1.5 text-xs font-sans"
+                className="sm:absolute sm:top-4 sm:right-4 mb-3 sm:mb-0 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors inline-flex items-center gap-1.5 text-xs font-sans"
               >
                 {copiedIndex === idx ? (
                   <>
@@ -191,7 +191,7 @@ const officialsRes = await fetch('${baseUrl}/api/public/v1/rengepar?resource=off
                 )}
               </button>
 
-              <pre className="pr-20 leading-relaxed text-slate-300">{ep.snippet}</pre>
+              <pre className="sm:pr-24 leading-relaxed text-slate-300">{ep.snippet}</pre>
             </div>
           </div>
         ))}

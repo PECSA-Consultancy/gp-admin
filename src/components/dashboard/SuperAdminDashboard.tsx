@@ -268,35 +268,35 @@ export function SuperAdminDashboard() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
             <Link
               href="/admin/websites?add=1"
-              className="px-4 py-2.5 rounded-xl bg-white hover:bg-purple-50 text-slate-900 font-extrabold text-xs shadow-md transition-all flex items-center gap-1.5"
+              className="px-3 sm:px-4 py-2.5 rounded-xl bg-white hover:bg-purple-50 text-slate-900 font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-1.5"
             >
-              <Plus className="w-4 h-4 text-purple-600" />
-              <span>{tr('Onboard GP Portal', 'नवीन पोर्टल जोडा')}</span>
+              <Plus className="w-4 h-4 text-purple-600 shrink-0" />
+              <span className="truncate">{tr('Onboard GP Portal', 'नवीन पोर्टल जोडा')}</span>
             </Link>
             <Link
               href="/admin/users?add=1"
-              className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5"
+              className="px-3 sm:px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5"
             >
-              <UserCog className="w-4 h-4" />
-              <span>{tr('Users & Passwords', 'वापरकर्ते व पासवर्ड')}</span>
+              <UserCog className="w-4 h-4 shrink-0" />
+              <span className="truncate">{tr('Users & Passwords', 'वापरकर्ते व पासवर्ड')}</span>
             </Link>
             <Link
               href="/admin/api-docs"
-              className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/20 transition-all flex items-center gap-1.5"
+              className="px-3 sm:px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/20 transition-all flex items-center justify-center gap-1.5"
             >
-              <Code2 className="w-3.5 h-3.5" />
-              <span>{tr('API Docs', 'API दस्तऐवज')}</span>
+              <Code2 className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{tr('API Docs', 'API दस्तऐवज')}</span>
             </Link>
             <button
               type="button"
               onClick={fetchOverview}
               disabled={loading}
-              className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/20 transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-3 sm:px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? 'animate-spin' : ''}`} />
               <span>{tr('Refresh', 'रिफ्रेश')}</span>
             </button>
           </div>
@@ -383,16 +383,174 @@ export function SuperAdminDashboard() {
             {tr('No matching Gram Panchayat portals found.', 'जुळणारे कोणतेही ग्रामपंचायत पोर्टल सापडले नाही.')}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
-                <tr>
-                  <th className="p-4">{tr('GP Portal & Domain', 'ग्रामपंचायत व डोमेन')}</th>
-                  <th className="p-4">{tr('Assigned Website Editors', 'नियुक्त संपादक / वापरकर्ते')}</th>
-                  <th className="p-4">{tr('Content & Readiness', 'मजकूर व पूर्णता')}</th>
-                  <th className="p-4 text-right">{tr('Operator Actions', 'प्रशासकीय कृती')}</th>
-                </tr>
-              </thead>
+          <>
+            {/* Mobile & Tablet Fleet Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 p-3.5 sm:p-5 lg:hidden">
+              {filteredPortals.map((p) => {
+                const displayName = isMr ? p.marathiName || p.name : p.name;
+                return (
+                  <div
+                    key={p.siteCode}
+                    className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 shadow-xs"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <div className="w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center shrink-0 overflow-hidden font-black text-purple-700">
+                          {p.logoUrl ? (
+                            <img
+                              src={p.logoUrl}
+                              alt={displayName}
+                              className="w-full h-full object-contain p-1"
+                            />
+                          ) : (
+                            <span>{displayName.slice(0, 2).toUpperCase()}</span>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="font-extrabold text-slate-900 text-sm truncate">
+                            {displayName}
+                          </h3>
+                          <p className="text-[11px] text-slate-500 truncate">
+                            {p.taluka}, {p.district} &middot;{' '}
+                            <span className="font-mono">{p.siteCode}</span>
+                          </p>
+                          <a
+                            href={`https://${p.domain}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] font-mono text-blue-600 hover:underline mt-0.5 truncate max-w-full"
+                          >
+                            <span className="truncate">{p.domain}</span>
+                            <ExternalLink className="w-3 h-3 shrink-0" />
+                          </a>
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                          p.isActive
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-amber-50 text-amber-700 border border-amber-200'
+                        }`}
+                      >
+                        {p.isActive ? tr('Active', 'सक्रिय') : tr('Paused', 'बंद')}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-semibold text-slate-600">
+                          {tr('Portal Readiness', 'पोर्टल सज्जता')}
+                        </span>
+                        <span className="font-extrabold text-slate-900">{p.readinessScore}%</span>
+                      </div>
+                      <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${
+                            p.readinessScore >= 85
+                              ? 'bg-emerald-500'
+                              : p.readinessScore >= 50
+                              ? 'bg-blue-500'
+                              : 'bg-amber-500'
+                          }`}
+                          style={{ width: `${p.readinessScore}%` }}
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-1 text-[10px] text-slate-600">
+                        <span className="px-1.5 py-0.5 rounded bg-slate-100">
+                          {p.counts.notices} {tr('Notices', 'सूचना')}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded bg-slate-100">
+                          {p.counts.officials} {tr('Officials', 'पदाधिकारी')}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded bg-slate-100">
+                          {p.counts.schemes} {tr('Schemes', 'योजना')}
+                        </span>
+                        {p.counts.pendingGrievances > 0 && (
+                          <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-bold">
+                            {p.counts.pendingGrievances} {tr('Pending', 'प्रलंबित')}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-100 space-y-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {p.editors.map((ed) => (
+                          <Link
+                            key={ed._id}
+                            href={`/admin/users?site=${p.siteCode}`}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 text-[10px] font-bold text-slate-700"
+                          >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                ed.isActive ? 'bg-emerald-500' : 'bg-rose-500'
+                              }`}
+                            />
+                            <span>{ed.username}</span>
+                          </Link>
+                        ))}
+                        <Link
+                          href={`/admin/users?site=${p.siteCode}&add=1`}
+                          className="inline-flex items-center gap-0.5 text-[11px] font-bold text-purple-700 hover:underline"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>{tr('Add Editor', 'संपादक')}</span>
+                        </Link>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            enterWebsiteEditor(p.siteCode);
+                            router.push('/admin/notices');
+                          }}
+                          className="flex-1 py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Edit className="w-3.5 h-3.5" />
+                          <span>{tr('Edit Website', 'संपादित करा')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            enterWebsiteEditor(p.siteCode);
+                            router.push('/admin/settings');
+                          }}
+                          title={tr('Website Branding & Logos', 'लोगो व माहिती')}
+                          className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                        >
+                          <SlidersHorizontal className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyApi(p.siteCode)}
+                          title={tr('Copy Public Content API URL', 'पब्लिक API लिंक कॉपी करा')}
+                          className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                        >
+                          {copiedSite === p.siteCode ? (
+                            <Check className="w-4 h-4 text-emerald-600" />
+                          ) : (
+                            <Copy className="w-4 h-4" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Fleet Table */}
+            <div className="hidden lg:block overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
+                  <tr>
+                    <th className="p-4">{tr('GP Portal & Domain', 'ग्रामपंचायत व डोमेन')}</th>
+                    <th className="p-4">{tr('Assigned Website Editors', 'नियुक्त संपादक / वापरकर्ते')}</th>
+                    <th className="p-4">{tr('Content & Readiness', 'मजकूर व पूर्णता')}</th>
+                    <th className="p-4 text-right">{tr('Operator Actions', 'प्रशासकीय कृती')}</th>
+                  </tr>
+                </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredPortals.map((p) => {
                   const displayName = isMr ? p.marathiName || p.name : p.name;
@@ -574,6 +732,7 @@ export function SuperAdminDashboard() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
@@ -693,17 +852,90 @@ export function SuperAdminDashboard() {
             {tr('No Gram Panchayat editor accounts created yet.', 'अद्याप कोणतेही ग्रामपंचायत संपादक खाते तयार केलेले नाही.')}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
-                <tr>
-                  <th className="p-3.5">{tr('Editor', 'संपादक')}</th>
-                  <th className="p-3.5">{tr('Assigned GP', 'नेमलेली ग्रामपंचायत')}</th>
-                  <th className="p-3.5">{tr('Role & Modules', 'भूमिका व विभाग')}</th>
-                  <th className="p-3.5">{tr('Access Status', 'प्रवेश स्थिती')}</th>
-                  <th className="p-3.5 text-right">{tr('Quick Control', 'जलद कृती')}</th>
-                </tr>
-              </thead>
+          <>
+            {/* Mobile & Tablet Editor Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3.5 sm:p-5 lg:hidden">
+              {managedUsers.map((u) => {
+                const gp = data?.portals.find((p) => p.siteCode === u.siteCode);
+                const modCount = (u.allowedModules || []).filter((k) => k !== 'overview').length;
+                const isUpdating = togglingUserId === u._id;
+                return (
+                  <div
+                    key={u._id}
+                    className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5 shadow-xs"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-bold text-slate-900 text-sm truncate">{u.name}</p>
+                        <p className="text-[11px] font-mono text-slate-500 truncate">
+                          {u.username} &middot; {u.email}
+                        </p>
+                      </div>
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${
+                          u.isActive
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-rose-50 text-rose-700 border border-rose-200'
+                        }`}
+                      >
+                        {u.isActive ? tr('Active', 'सक्रिय') : tr('Disabled', 'बंद')}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <span className="font-semibold text-slate-800">
+                        {gp ? (isMr ? gp.marathiName || gp.name : gp.name) : u.siteCode || '—'}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[10px]">
+                        {u.designationLabel || 'Website Admin'}
+                      </span>
+                      <span className="text-slate-500">
+                        ({modCount} {tr('modules', 'विभाग')})
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={isUpdating}
+                        onClick={() => void handleToggleUserActive(u)}
+                        className={`flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-bold border inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 ${
+                          u.isActive
+                            ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                            : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                        }`}
+                      >
+                        {isUpdating ? (
+                          <RefreshCw className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <Power className="w-3 h-3" />
+                        )}
+                        <span>{u.isActive ? tr('Disable', 'बंद करा') : tr('Enable', 'सुरू करा')}</span>
+                      </button>
+                      <Link
+                        href={`/admin/users?site=${u.siteCode || ''}`}
+                        className="flex-1 text-center py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px]"
+                      >
+                        {tr('Edit Access', 'अधिकार बदला')}
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Editors Table */}
+            <div className="hidden lg:block overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
+                  <tr>
+                    <th className="p-3.5">{tr('Editor', 'संपादक')}</th>
+                    <th className="p-3.5">{tr('Assigned GP', 'नेमलेली ग्रामपंचायत')}</th>
+                    <th className="p-3.5">{tr('Role & Modules', 'भूमिका व विभाग')}</th>
+                    <th className="p-3.5">{tr('Access Status', 'प्रवेश स्थिती')}</th>
+                    <th className="p-3.5 text-right">{tr('Quick Control', 'जलद कृती')}</th>
+                  </tr>
+                </thead>
               <tbody className="divide-y divide-slate-100">
                 {managedUsers.map((u) => {
                   const gp = data?.portals.find((p) => p.siteCode === u.siteCode);
@@ -774,6 +1006,7 @@ export function SuperAdminDashboard() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
     </div>

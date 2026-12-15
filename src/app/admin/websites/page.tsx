@@ -8,6 +8,7 @@ import { WebsiteData } from '@/types';
 import { ModuleGuard, PageHeader } from '@/components/layout/PageHeader';
 import { BilingualField } from '@/components/ui/BilingualField';
 import { MediaUploadField } from '@/components/ui/MediaUploadField';
+import { ModalDialog, ModalFooter } from '@/components/ui/ModalDialog';
 import { ROLE_MODULE_PRESETS } from '@/lib/modules';
 import { ensureBilingual } from '@/lib/translateClient';
 import {
@@ -15,8 +16,6 @@ import {
   Edit,
   Trash2,
   ExternalLink,
-  X,
-  RefreshCw,
   Power,
   UserPlus,
   Users,
@@ -395,30 +394,18 @@ function WebsitesAdminContent() {
       </div>
 
       {/* Modal Dialog */}
-      {modalOpen && (
-        <div
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !saving) setModalOpen(false);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
-        >
-          <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 max-h-[90vh] overflow-y-auto border border-slate-200">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <h3 className="font-bold text-slate-900 text-base">
-                {editingSiteCode
-                  ? tr('Edit Gram Panchayat Website', 'ग्रामपंचायत पोर्टल संपादित करा')
-                  : tr('Register New Gram Panchayat Website', 'नवीन ग्रामपंचायत पोर्टल नोंदणी')}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4 mt-4 text-xs">
+      <ModalDialog
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        busy={saving}
+        maxWidthClass="max-w-xl"
+        title={
+          editingSiteCode
+            ? tr('Edit Gram Panchayat Website', 'ग्रामपंचायत पोर्टल संपादित करा')
+            : tr('Register New Gram Panchayat Website', 'नवीन ग्रामपंचायत पोर्टल नोंदणी')
+        }
+      >
+        <form onSubmit={handleSubmit} className="space-y-4 mt-4 text-xs">
               <BilingualField
                 value={{ en: formData.name || '', mr: formData.marathiName || '' }}
                 onChange={(next) =>
@@ -664,33 +651,17 @@ function WebsitesAdminContent() {
                 </div>
               )}
 
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 border border-slate-300 text-slate-700 font-semibold rounded-lg hover:bg-slate-50"
-                >
-                  {tr('Cancel', 'रद्द करा')}
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-xs disabled:opacity-60 inline-flex items-center gap-1.5"
-                >
-                  {saving && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-                  <span>
-                    {saving
-                      ? tr('Saving...', 'जतन होत आहे...')
-                      : editingSiteCode
-                      ? tr('Save Portal Changes', 'बदल जतन करा')
-                      : tr('Register GP Website', 'पोर्टल नोंदणी करा')}
-                  </span>
-                </button>
-              </div>
+              <ModalFooter
+                onCancel={() => setModalOpen(false)}
+                saving={saving}
+                submitLabel={
+                  editingSiteCode
+                    ? tr('Save Portal Changes', 'बदल जतन करा')
+                    : tr('Register GP Website', 'पोर्टल नोंदणी करा')
+                }
+              />
             </form>
-          </div>
-        </div>
-      )}
+      </ModalDialog>
     </div>
   );
 }

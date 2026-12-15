@@ -231,7 +231,7 @@ export function DashboardCharts({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 flex-1 w-full">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 w-full">
             {grievanceSegments.map((seg) => (
               <div
                 key={seg.label}

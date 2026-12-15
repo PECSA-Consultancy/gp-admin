@@ -11,12 +11,12 @@ import {
   resolveUserModules,
 } from '@/lib/modules';
 import { ModuleGuard, PageHeader } from '@/components/layout/PageHeader';
+import { ModalDialog, ModalFooter } from '@/components/ui/ModalDialog';
 import {
   UserCog,
   Plus,
   Trash2,
   Edit,
-  X,
   RefreshCw,
   Check,
   ShieldCheck,
@@ -352,7 +352,132 @@ function UsersAdminContent() {
           </p>
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+        <>
+          {/* Mobile & Tablet Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 lg:hidden">
+            {filteredUsers.map((u) => {
+              const assignedGp = websites.find((w) => w.siteCode === u.siteCode);
+              const resolvedMods = resolveUserModules(u.role, u.allowedModules);
+              return (
+                <div
+                  key={u._id}
+                  className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center font-extrabold text-xs uppercase shrink-0">
+                        {u.name?.[0] || 'U'}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-bold text-slate-900 text-sm truncate">{u.name}</p>
+                        <p className="font-mono text-[11px] text-slate-500 truncate">
+                          {u.username} &middot; {u.email}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0 ${
+                        u.isActive
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-rose-50 text-rose-700 border border-rose-200'
+                      }`}
+                    >
+                      {u.isActive ? tr('Active', 'सक्रिय') : tr('Disabled', 'बंद')}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    {u.role === 'superadmin' ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-200">
+                        <ShieldCheck className="w-3 h-3" />
+                        {tr('Super Admin', 'सुपर ॲडमिन')}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200">
+                        {u.designationLabel || tr('Website Admin', 'वेबसाइट ॲडमिन')}
+                      </span>
+                    )}
+                    <span className="text-slate-600 font-semibold truncate">
+                      {u.role === 'superadmin'
+                        ? tr('All Websites', 'सर्व संकेतस्थळे')
+                        : assignedGp
+                        ? isMr
+                          ? assignedGp.marathiName || assignedGp.name
+                          : assignedGp.name
+                        : u.siteCode}
+                    </span>
+                  </div>
+
+                  {u.role !== 'superadmin' && (
+                    <div className="flex flex-wrap gap-1">
+                      {resolvedMods
+                        .filter((k) => k !== 'overview')
+                        .slice(0, 4)
+                        .map((key) => {
+                          const def = ALL_MODULES.find((m) => m.key === key);
+                          return (
+                            <span
+                              key={key}
+                              className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200"
+                            >
+                              {(isMr ? def?.marathiLabel : def?.label) || key}
+                            </span>
+                          );
+                        })}
+                      {resolvedMods.filter((k) => k !== 'overview').length > 4 && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">
+                          +{resolvedMods.filter((k) => k !== 'overview').length - 4}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                    {currentUser?.id !== u._id ? (
+                      <button
+                        type="button"
+                        disabled={togglingId === u._id}
+                        onClick={() => void handleToggleUserStatus(u)}
+                        className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 ${
+                          u.isActive
+                            ? 'text-amber-700 bg-amber-50 border-amber-200 hover:bg-amber-100'
+                            : 'text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100'
+                        }`}
+                      >
+                        <Power className="w-3.5 h-3.5" />
+                        <span>{u.isActive ? tr('Disable', 'बंद') : tr('Enable', 'सुरू')}</span>
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEdit(u)}
+                        className="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[11px] inline-flex items-center gap-1"
+                      >
+                        <Edit className="w-3.5 h-3.5" />
+                        <span>{tr('Edit / Password', 'संपादित करा')}</span>
+                      </button>
+                      {currentUser?.id !== u._id && (
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(u._id)}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden lg:block bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
@@ -496,37 +621,24 @@ function UsersAdminContent() {
               </tbody>
             </table>
           </div>
-        </div>
+          </div>
+        </>
       )}
 
       {/* Create / Edit Modal */}
-      {modalOpen && (
-        <div
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !saving) setModalOpen(false);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
-        >
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 max-h-[92vh] overflow-y-auto border border-slate-200">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <UserCog className="w-5 h-5 text-blue-600" />
-                <h3 className="font-extrabold text-slate-900 text-base">
-                  {editingUser
-                    ? tr('Edit User & Module Access', 'वापरकर्ता व विभाग अधिकार संपादित करा')
-                    : tr('Add GP User & Assign Modules', 'नवीन वापरकर्ता जोडा व विभाग द्या')}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4 mt-4 text-xs">
+      <ModalDialog
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        busy={saving}
+        maxWidthClass="max-w-2xl"
+        icon={<UserCog className="w-5 h-5 text-blue-600 shrink-0" />}
+        title={
+          editingUser
+            ? tr('Edit User & Module Access', 'वापरकर्ता व विभाग अधिकार संपादित करा')
+            : tr('Add GP User & Assign Modules', 'नवीन वापरकर्ता जोडा व विभाग द्या')
+        }
+      >
+        <form onSubmit={handleSubmit} className="space-y-4 mt-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
@@ -801,29 +913,13 @@ function UsersAdminContent() {
                 </div>
               )}
 
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 border border-slate-300 text-slate-700 font-semibold rounded-lg hover:bg-slate-50"
-                >
-                  {tr('Cancel', 'रद्द करा')}
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-xs disabled:opacity-60 inline-flex items-center gap-1.5"
-                >
-                  {saving && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-                  <span>
-                    {saving ? tr('Saving...', 'जतन होत आहे...') : tr('Save User Account', 'वापरकर्ता जतन करा')}
-                  </span>
-                </button>
-              </div>
+              <ModalFooter
+                onCancel={() => setModalOpen(false)}
+                saving={saving}
+                submitLabel={tr('Save User Account', 'वापरकर्ता जतन करा')}
+              />
             </form>
-          </div>
-        </div>
-      )}
+      </ModalDialog>
     </div>
   );
 }
