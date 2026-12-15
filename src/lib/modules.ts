@@ -145,16 +145,6 @@ export const ALL_MODULES: ModuleDefinition[] = [
     superAdminOnly: true,
   },
   {
-    key: 'page_studio',
-    label: 'Page & Section Studio',
-    marathiLabel: 'पेज व सेक्शन स्टुडिओ',
-    description: 'Superadmin advanced editor for raw page sections & stats',
-    marathiDescription: 'संकेतस्थळाचे सर्व विभाग आणि आकडेवारी संपादित करा',
-    href: '/admin/pages',
-    group: 'superadmin',
-    superAdminOnly: true,
-  },
-  {
     key: 'api_docs',
     label: 'Headless API Docs',
     marathiLabel: 'API दस्तऐवज',

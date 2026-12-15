@@ -370,6 +370,33 @@ export async function getUserById(id: string): Promise<UserData | null> {
   return doc ? serializeDoc<UserData>(doc) : null;
 }
 
+export async function findUserConflict(
+  username: string,
+  email: string,
+  excludeUserId?: string
+): Promise<'username' | 'email' | null> {
+  await requireDB();
+  const baseExclude =
+    excludeUserId && mongoose.isValidObjectId(excludeUserId)
+      ? { _id: { $ne: excludeUserId } }
+      : {};
+
+  const [usernameHit, emailHit] = await Promise.all([
+    User.exists({
+      ...baseExclude,
+      username: new RegExp(`^${escapeRegex(username.trim())}$`, 'i'),
+    }),
+    User.exists({
+      ...baseExclude,
+      email: new RegExp(`^${escapeRegex(email.trim())}$`, 'i'),
+    }),
+  ]);
+
+  if (usernameHit) return 'username';
+  if (emailHit) return 'email';
+  return null;
+}
+
 export async function saveUser(userData: UserData): Promise<UserData> {
   await requireDB();
   const { _id, ...payload } = userData;
@@ -650,5 +677,214 @@ export async function getMediaAssetById(id: string): Promise<StoredMediaAsset | 
     size: doc.size,
     data: buf,
     uploadedBy: doc.uploadedBy,
+  };
+}
+
+// 12. SUPER ADMIN GLOBAL MULTI-TENANT OVERVIEW
+export interface SuperAdminPortalOverview {
+  siteCode: string;
+  name: string;
+  marathiName: string;
+  domain: string;
+  district: string;
+  taluka: string;
+  logoUrl: string;
+  isActive: boolean;
+  counts: {
+    sections: number;
+    visibleSections: number;
+    notices: number;
+    officials: number;
+    schemes: number;
+    services: number;
+    gallery: number;
+    facilities: number;
+    grievances: number;
+    pendingGrievances: number;
+    mediaAssets: number;
+    mediaBytes: number;
+  };
+  readinessScore: number;
+  editors: UserData[];
+}
+
+export interface SuperAdminOverviewPayload {
+  summary: {
+    totalWebsites: number;
+    activeWebsites: number;
+    totalUsers: number;
+    activeUsers: number;
+    disabledUsers: number;
+    gpAdminUsers: number;
+    superAdminUsers: number;
+    totalPendingGrievances: number;
+    totalGrievances: number;
+    totalMediaAssets: number;
+    totalMediaBytes: number;
+    moduleAdoption: Record<string, number>;
+  };
+  portals: SuperAdminPortalOverview[];
+  users: UserData[];
+}
+
+async function aggregateCountBySite<TDoc>(
+  model: Model<TDoc>,
+  match?: Record<string, unknown>
+): Promise<Map<string, number>> {
+  const pipeline: mongoose.PipelineStage[] = [];
+  if (match) pipeline.push({ $match: match });
+  pipeline.push({
+    $group: {
+      _id: { $toLower: '$siteCode' },
+      count: { $sum: 1 },
+    },
+  });
+  const rows = await model.aggregate<{ _id: string | null; count: number }>(pipeline);
+  const map = new Map<string, number>();
+  for (const r of rows) {
+    if (r._id) map.set(String(r._id), Number(r.count || 0));
+  }
+  return map;
+}
+
+export async function getSuperAdminOverview(): Promise<SuperAdminOverviewPayload> {
+  await requireDB();
+
+  const [
+    websites,
+    users,
+    sectionsMap,
+    visibleSectionsMap,
+    noticesMap,
+    officialsMap,
+    schemesMap,
+    servicesMap,
+    galleryMap,
+    facilitiesMap,
+    grievancesMap,
+    pendingGrievancesMap,
+    mediaAgg,
+  ] = await Promise.all([
+    getWebsites(),
+    getUsers(),
+    aggregateCountBySite(PageSection),
+    aggregateCountBySite(PageSection, { isVisible: true }),
+    aggregateCountBySite(Notice),
+    aggregateCountBySite(Official),
+    aggregateCountBySite(Scheme),
+    aggregateCountBySite(Service),
+    aggregateCountBySite(GalleryItem),
+    aggregateCountBySite(Facility),
+    aggregateCountBySite(Grievance),
+    aggregateCountBySite(Grievance, { status: { $in: ['pending', 'in_progress'] } }),
+    MediaAsset.aggregate([
+      {
+        $group: {
+          _id: { $toLower: '$siteCode' },
+          count: { $sum: 1 },
+          bytes: { $sum: '$size' },
+        },
+      },
+    ]),
+  ]);
+
+  const mediaMap = new Map<string, { count: number; bytes: number }>();
+  let totalMediaAssets = 0;
+  let totalMediaBytes = 0;
+  for (const m of mediaAgg) {
+    const c = Number(m.count || 0);
+    const b = Number(m.bytes || 0);
+    totalMediaAssets += c;
+    totalMediaBytes += b;
+    if (m._id) mediaMap.set(String(m._id), { count: c, bytes: b });
+  }
+
+  const usersBySite = new Map<string, UserData[]>();
+  const moduleAdoption: Record<string, number> = {};
+
+  for (const u of users) {
+    if (u.role === 'admin' && u.siteCode) {
+      const key = u.siteCode.toLowerCase();
+      const list = usersBySite.get(key) || [];
+      list.push(u);
+      usersBySite.set(key, list);
+    }
+    for (const mod of u.allowedModules || []) {
+      moduleAdoption[mod] = (moduleAdoption[mod] || 0) + 1;
+    }
+  }
+
+  let totalPendingGrievances = 0;
+  let totalGrievances = 0;
+
+  const portals: SuperAdminPortalOverview[] = websites.map((w) => {
+    const key = w.siteCode.toLowerCase();
+    const mediaStats = mediaMap.get(key) || { count: 0, bytes: 0 };
+    const counts = {
+      sections: sectionsMap.get(key) || 0,
+      visibleSections: visibleSectionsMap.get(key) || 0,
+      notices: noticesMap.get(key) || 0,
+      officials: officialsMap.get(key) || 0,
+      schemes: schemesMap.get(key) || 0,
+      services: servicesMap.get(key) || 0,
+      gallery: galleryMap.get(key) || 0,
+      facilities: facilitiesMap.get(key) || 0,
+      grievances: grievancesMap.get(key) || 0,
+      pendingGrievances: pendingGrievancesMap.get(key) || 0,
+      mediaAssets: mediaStats.count,
+      mediaBytes: mediaStats.bytes,
+    };
+
+    totalPendingGrievances += counts.pendingGrievances;
+    totalGrievances += counts.grievances;
+
+    const editors = usersBySite.get(key) || [];
+
+    // 7 readiness checks: sections, notices, officials, schemes, services, gallery, active editor
+    const checks = [
+      counts.sections > 0,
+      counts.notices > 0,
+      counts.officials > 0,
+      counts.schemes > 0,
+      counts.services > 0,
+      counts.gallery > 0,
+      editors.some((e) => e.isActive),
+    ];
+    const readinessScore = Math.round(
+      (checks.filter(Boolean).length / checks.length) * 100
+    );
+
+    return {
+      siteCode: w.siteCode,
+      name: w.name,
+      marathiName: w.marathiName || w.name,
+      domain: w.domain,
+      district: w.district,
+      taluka: w.taluka,
+      logoUrl: w.logoUrl || '',
+      isActive: w.isActive !== false,
+      counts,
+      readinessScore,
+      editors,
+    };
+  });
+
+  return {
+    summary: {
+      totalWebsites: websites.length,
+      activeWebsites: websites.filter((w) => w.isActive !== false).length,
+      totalUsers: users.length,
+      activeUsers: users.filter((u) => u.isActive).length,
+      disabledUsers: users.filter((u) => !u.isActive).length,
+      gpAdminUsers: users.filter((u) => u.role === 'admin').length,
+      superAdminUsers: users.filter((u) => u.role === 'superadmin').length,
+      totalPendingGrievances,
+      totalGrievances,
+      totalMediaAssets,
+      totalMediaBytes,
+      moduleAdoption,
+    },
+    portals,
+    users,
   };
 }

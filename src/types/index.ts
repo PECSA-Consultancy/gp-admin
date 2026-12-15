@@ -13,7 +13,6 @@ export type ModuleKey =
   | 'tax_collector'
   | 'certificates'
   | 'smart_governance'
-  | 'page_studio'
   | 'websites'
   | 'users'
   | 'api_docs';
@@ -64,6 +63,7 @@ export interface UserData {
   siteCode?: string | null; // null for superadmin, required for admin
   phone?: string;
   isActive: boolean;
+  tokenVersion?: number;
   lastLogin?: string | Date;
   createdAt?: string | Date;
 }
@@ -98,7 +98,7 @@ export interface PageSectionData {
   description?: BilingualText;
   content?: BilingualText;
   media?: SectionMedia[];
-  data?: Record<string, any>; // Flexible data for custom widgets, counters, links
+  data?: Record<string, unknown>; // Flexible data for custom widgets, counters, links
   order: number;
   isVisible: boolean;
   updatedBy?: string;

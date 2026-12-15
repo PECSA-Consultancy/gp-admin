@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { Suspense, useState, useEffect, useCallback, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useAdmin } from '@/context/AdminContext';
 import { ModuleKey, UserData, UserRole } from '@/types';
 import {
@@ -19,15 +20,28 @@ import {
   RefreshCw,
   Check,
   ShieldCheck,
+  Search,
+  Power,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Copy,
 } from 'lucide-react';
 
 function UsersAdminContent() {
+  const searchParams = useSearchParams();
   const { user: currentUser, websites, tr, isMr } = useAdmin();
   const [users, setUsers] = useState<UserData[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [editingUser, setEditingUser] = useState<UserData | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [copiedCreds, setCopiedCreds] = useState(false);
+  const [search, setSearch] = useState('');
+  const [siteFilter, setSiteFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'disabled'>('all');
 
   const [formData, setFormData] = useState<Partial<UserData>>({
     name: '',
@@ -64,8 +78,109 @@ function UsersAdminContent() {
     return () => clearTimeout(t);
   }, [fetchUsers]);
 
+  useEffect(() => {
+    const paramSite = searchParams.get('site');
+    const paramAdd = searchParams.get('add');
+    if (paramSite || paramAdd === '1') {
+      const t = setTimeout(() => {
+        if (paramSite) {
+          setSiteFilter(paramSite);
+        }
+        if (paramAdd === '1') {
+          setEditingUser(null);
+          setFormData({
+            name: '',
+            username: '',
+            email: '',
+            password: '',
+            role: 'admin',
+            designationLabel: 'Website Admin',
+            allowedModules: [...DEFAULT_WEBSITE_ADMIN_MODULES],
+            siteCode: paramSite || websites[0]?.siteCode || 'gpgankhaira',
+            phone: '',
+            isActive: true,
+          });
+          setModalOpen(true);
+        }
+      }, 0);
+      return () => clearTimeout(t);
+    }
+  }, [searchParams, websites]);
+
+  const handleToggleUserStatus = async (u: UserData) => {
+    if (!u._id || currentUser?.id === u._id || togglingId) return;
+    setTogglingId(u._id);
+    try {
+      const res = await fetch(`/api/users/${u._id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: !u.isActive }),
+      });
+      if (res.ok) {
+        await fetchUsers();
+      } else {
+        const err = await res.json();
+        alert(err.error || 'Failed to update status');
+      }
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
+  const filteredUsers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return users.filter((u) => {
+      if (siteFilter !== 'all') {
+        if (siteFilter === 'superadmin') {
+          if (u.role !== 'superadmin') return false;
+        } else if ((u.siteCode || '').toLowerCase() !== siteFilter.toLowerCase()) {
+          return false;
+        }
+      }
+      if (statusFilter === 'active' && !u.isActive) return false;
+      if (statusFilter === 'disabled' && u.isActive) return false;
+      if (!q) return true;
+      return (
+        u.name.toLowerCase().includes(q) ||
+        u.username.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        (u.designationLabel || '').toLowerCase().includes(q)
+      );
+    });
+  }, [users, siteFilter, statusFilter, search]);
+
+  const generateStrongPassword = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789@#%&*';
+    const arr = new Uint32Array(12);
+    if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
+      window.crypto.getRandomValues(arr);
+    } else {
+      for (let i = 0; i < arr.length; i++) {
+        arr[i] = Math.floor(Math.random() * chars.length);
+      }
+    }
+    const generated = Array.from(arr, (n) => chars[n % chars.length]).join('');
+    setFormData((prev) => ({ ...prev, password: generated }));
+    setShowPassword(true);
+  };
+
+  const copyCredentials = async () => {
+    const text = `Username / Login ID: ${formData.username || ''}\nPassword: ${
+      formData.password || '(unchanged)'
+    }`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedCreds(true);
+      setTimeout(() => setCopiedCreds(false), 2000);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
   const handleOpenAdd = () => {
     setEditingUser(null);
+    setShowPassword(true);
+    setCopiedCreds(false);
     setFormData({
       name: '',
       username: '',
@@ -74,7 +189,10 @@ function UsersAdminContent() {
       role: 'admin',
       designationLabel: 'Website Admin',
       allowedModules: [...DEFAULT_WEBSITE_ADMIN_MODULES],
-      siteCode: websites[0]?.siteCode || 'gpgankhaira',
+      siteCode:
+        siteFilter !== 'all' && siteFilter !== 'superadmin'
+          ? siteFilter
+          : websites[0]?.siteCode || 'gpgankhaira',
       phone: '',
       isActive: true,
     });
@@ -83,6 +201,8 @@ function UsersAdminContent() {
 
   const handleOpenEdit = (u: UserData) => {
     setEditingUser(u);
+    setShowPassword(false);
+    setCopiedCreds(false);
     setFormData({
       ...u,
       designationLabel:
@@ -180,6 +300,50 @@ function UsersAdminContent() {
         }
       />
 
+      {/* Search & Filters */}
+      <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-md">
+          <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={tr('Search by name, username, email, or role...', 'नाव, वापरकर्तानाव, ईमेल किंवा पदाने शोधा...')}
+            className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <select
+            value={siteFilter}
+            onChange={(e) => setSiteFilter(e.target.value)}
+            className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 font-semibold focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
+          >
+            <option value="all">{tr('All Portals', 'सर्व पोर्टल्स')}</option>
+            <option value="superadmin">{tr('Super Admins Only', 'फक्त सुपर ॲडमिन')}</option>
+            {websites.map((w) => (
+              <option key={w.siteCode} value={w.siteCode}>
+                {isMr ? w.marathiName || w.name : w.name} ({w.siteCode})
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'disabled')}
+            className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 font-semibold focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
+          >
+            <option value="all">{tr('All Statuses', 'सर्व स्थिती')}</option>
+            <option value="active">{tr('Active Only', 'फक्त सक्रिय')}</option>
+            <option value="disabled">{tr('Disabled Only', 'फक्त बंद')}</option>
+          </select>
+
+          <span className="text-[11px] font-bold text-slate-500 px-2">
+            {filteredUsers.length} {tr('users', 'वापरकर्ते')}
+          </span>
+        </div>
+      </div>
+
       {loading ? (
         <div className="p-12 text-center bg-white rounded-xl border border-slate-200">
           <RefreshCw className="w-6 h-6 text-blue-600 animate-spin mx-auto mb-2" />
@@ -202,7 +366,7 @@ function UsersAdminContent() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {users.map((u) => {
+                {filteredUsers.map((u) => {
                   const assignedGp = websites.find((w) => w.siteCode === u.siteCode);
                   const resolvedMods = resolveUserModules(u.role, u.allowedModules);
                   return (
@@ -294,6 +458,21 @@ function UsersAdminContent() {
                         </span>
                       </td>
                       <td className="p-4 text-right space-x-1">
+                        {currentUser?.id !== u._id && (
+                          <button
+                            type="button"
+                            disabled={togglingId === u._id}
+                            onClick={() => void handleToggleUserStatus(u)}
+                            title={u.isActive ? tr('Disable Account', 'खाते बंद करा') : tr('Enable Account', 'खाते सुरू करा')}
+                            className={`p-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-50 ${
+                              u.isActive
+                                ? 'text-amber-600 hover:bg-amber-50'
+                                : 'text-emerald-600 hover:bg-emerald-50'
+                            }`}
+                          >
+                            <Power className="w-4 h-4 inline" />
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(u)}
@@ -379,46 +558,105 @@ function UsersAdminContent() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    {tr('Username', 'वापरकर्तानाव (Username)')}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.username || ''}
-                    onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                    placeholder="e.g. gankhaira_gp"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
-                  />
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                    <KeyRound className="w-3.5 h-3.5 text-purple-600" />
+                    {tr('Login Credentials & Security', 'लॉगिन आयडी व पासवर्ड सुरक्षा')}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={generateStrongPassword}
+                      className="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <KeyRound className="w-3 h-3" />
+                      <span>{tr('Generate Password', 'मजबूत पासवर्ड तयार करा')}</span>
+                    </button>
+                    {formData.username && formData.password && (
+                      <button
+                        type="button"
+                        onClick={() => void copyCredentials()}
+                        className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        {copiedCreds ? (
+                          <Check className="w-3 h-3 text-emerald-600" />
+                        ) : (
+                          <Copy className="w-3 h-3" />
+                        )}
+                        <span>{copiedCreds ? tr('Copied', 'कॉपी झाले') : tr('Copy', 'कॉपी')}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    {tr('Email', 'ईमेल')}
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={formData.email || ''}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="user@gp.in"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
-                  />
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      {tr('Username / Login ID', 'वापरकर्तानाव (Login ID)')}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      minLength={3}
+                      maxLength={32}
+                      pattern="[a-z0-9_.\-]{3,32}"
+                      value={formData.username || ''}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          username: e.target.value.toLowerCase().replace(/[^a-z0-9_.-]/g, ''),
+                        })
+                      }
+                      placeholder="e.g. gankhaira_gp"
+                      className="w-full p-2.5 bg-white border border-slate-300 rounded-lg font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      {tr('Email', 'ईमेल')}
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={formData.email || ''}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      placeholder="user@gp.in"
+                      className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      {editingUser ? tr('New Password (Optional)', 'नवीन पासवर्ड (ऐच्छिक)') : tr('Password', 'पासवर्ड')}
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        required={!editingUser}
+                        minLength={8}
+                        value={formData.password || ''}
+                        onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                        placeholder={editingUser ? tr('Leave blank to keep', 'न बदलता तसेच ठेवा') : 'Min 8 chars'}
+                        className="w-full p-2.5 pr-9 bg-white border border-slate-300 rounded-lg font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-600"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        className="absolute inset-y-0 right-0 px-2.5 flex items-center text-slate-400 hover:text-slate-700 cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    {tr('Password', 'पासवर्ड')} {editingUser && tr('(Optional)', '(ऐच्छिक)')}
-                  </label>
-                  <input
-                    type="password"
-                    required={!editingUser}
-                    value={formData.password || ''}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    placeholder="••••••••"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
-                  />
-                </div>
+
+                <p className="text-[11px] text-slate-500">
+                  {tr(
+                    'Min 8 characters (bcrypt-hashed). Changing Login ID or Password immediately revokes previous sessions.',
+                    'किमान ८ अक्षरांचा पासवर्ड आवश्यक (bcrypt सुरक्षित). लॉगिन आयडी किंवा पासवर्ड बदलल्यास जुने सत्र आपोआप बंद होते.'
+                  )}
+                </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -427,9 +665,10 @@ function UsersAdminContent() {
                     {tr('System Role', 'प्रणाली भूमिका')}
                   </label>
                   <select
+                    disabled={editingUser?._id === currentUser?.id}
                     value={formData.role}
                     onChange={(e) => setFormData({ ...formData, role: e.target.value as UserRole })}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600 disabled:opacity-60"
                   >
                     <option value="admin">
                       {tr('GP User (Multi-Module Scoped)', 'ग्रामपंचायत वापरकर्ता (विभागनिहाय)')}
@@ -464,11 +703,12 @@ function UsersAdminContent() {
                     {tr('Account Status', 'खाते स्थिती')}
                   </label>
                   <select
+                    disabled={editingUser?._id === currentUser?.id}
                     value={formData.isActive ? 'active' : 'disabled'}
                     onChange={(e) =>
                       setFormData({ ...formData, isActive: e.target.value === 'active' })
                     }
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600 disabled:opacity-60"
                   >
                     <option value="active">{tr('Active', 'सक्रिय')}</option>
                     <option value="disabled">{tr('Disabled', 'बंद')}</option>
@@ -591,7 +831,9 @@ function UsersAdminContent() {
 export default function UsersAdminPage() {
   return (
     <ModuleGuard moduleKey="users">
-      <UsersAdminContent />
+      <Suspense fallback={null}>
+        <UsersAdminContent />
+      </Suspense>
     </ModuleGuard>
   );
 }

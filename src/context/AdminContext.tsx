@@ -19,6 +19,8 @@ interface AdminContextType {
   user: AdminUser | null;
   websites: WebsiteData[];
   selectedSiteCode: string;
+  editingWebsiteCode: string | null;
+  isEditingWebsite: boolean;
   activeWebsite: WebsiteData | null;
   languagePreview: 'en' | 'mr';
   isMr: boolean;
@@ -27,6 +29,8 @@ interface AdminContextType {
   hasModule: (moduleKey: ModuleKey) => boolean;
   setUser: (user: AdminUser | null) => void;
   setSelectedSiteCode: (siteCode: string) => void;
+  enterWebsiteEditor: (siteCode: string) => void;
+  exitWebsiteEditor: () => void;
   setLanguagePreview: (lang: 'en' | 'mr') => void;
   refreshWebsites: () => Promise<void>;
   logout: () => Promise<void>;
@@ -38,6 +42,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AdminUser | null>(null);
   const [websites, setWebsites] = useState<WebsiteData[]>([]);
   const [selectedSiteCode, setSelectedSiteCodeState] = useState<string>('gpgankhaira');
+  const [editingWebsiteCode, setEditingWebsiteCode] = useState<string | null>(null);
   const [languagePreview, setLanguagePreviewState] = useState<'en' | 'mr'>('mr'); // default to Marathi for GP
   const [isLoading, setIsLoading] = useState(true);
 
@@ -70,13 +75,25 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         // Resolve initial selected website
         if (data.user.role === 'admin' && data.user.siteCode) {
           setSelectedSiteCodeState(data.user.siteCode);
+          setEditingWebsiteCode(null);
         } else {
-          // Check cookie or localStorage
-          const saved = typeof window !== 'undefined' ? localStorage.getItem('gp_selected_site') : null;
-          if (saved && (data.accessibleWebsites || []).some((w: WebsiteData) => w.siteCode === saved)) {
-            setSelectedSiteCodeState(saved);
-          } else if (data.accessibleWebsites?.length > 0) {
-            setSelectedSiteCodeState(data.accessibleWebsites[0].siteCode);
+          const editing =
+            typeof window !== 'undefined' ? localStorage.getItem('gp_editing_site') : null;
+          if (
+            editing &&
+            (data.accessibleWebsites || []).some((w: WebsiteData) => w.siteCode === editing)
+          ) {
+            setEditingWebsiteCode(editing);
+            setSelectedSiteCodeState(editing);
+          } else {
+            setEditingWebsiteCode(null);
+            const saved =
+              typeof window !== 'undefined' ? localStorage.getItem('gp_selected_site') : null;
+            if (saved && (data.accessibleWebsites || []).some((w: WebsiteData) => w.siteCode === saved)) {
+              setSelectedSiteCodeState(saved);
+            } else if (data.accessibleWebsites?.length > 0) {
+              setSelectedSiteCodeState(data.accessibleWebsites[0].siteCode);
+            }
           }
         }
       } else {
@@ -109,6 +126,22 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const enterWebsiteEditor = (siteCode: string) => {
+    if (user?.role !== 'superadmin') return;
+    setEditingWebsiteCode(siteCode);
+    setSelectedSiteCode(siteCode);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('gp_editing_site', siteCode);
+    }
+  };
+
+  const exitWebsiteEditor = () => {
+    setEditingWebsiteCode(null);
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('gp_editing_site');
+    }
+  };
+
   const refreshWebsites = async () => {
     try {
       const res = await fetch('/api/websites');
@@ -128,12 +161,18 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       // ignore
     }
     setUser(null);
+    setEditingWebsiteCode(null);
     if (typeof window !== 'undefined') {
+      localStorage.removeItem('gp_editing_site');
       window.location.href = '/login';
     }
   };
 
-  const activeWebsite = websites.find((w) => w.siteCode === selectedSiteCode) || websites[0] || null;
+  const isEditingWebsite = Boolean(user?.role === 'superadmin' && editingWebsiteCode);
+  const activeWebsite =
+    websites.find((w) => w.siteCode === (editingWebsiteCode || selectedSiteCode)) ||
+    websites[0] ||
+    null;
   const hasModule = (moduleKey: ModuleKey) => hasModuleAccess(user, moduleKey);
   const isMr = languagePreview === 'mr';
   const tr = (en: string, mr: string) => (isMr ? mr : en);
@@ -144,6 +183,8 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         user,
         websites,
         selectedSiteCode,
+        editingWebsiteCode,
+        isEditingWebsite,
         activeWebsite,
         languagePreview,
         isMr,
@@ -152,6 +193,8 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         hasModule,
         setUser,
         setSelectedSiteCode,
+        enterWebsiteEditor,
+        exitWebsiteEditor,
         setLanguagePreview,
         refreshWebsites,
         logout,

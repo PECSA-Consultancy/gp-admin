@@ -6,6 +6,7 @@ import { useAdmin } from '@/context/AdminContext';
 import { GrievanceData, ModuleKey, NoticeData, SchemeData } from '@/types';
 import { ALL_MODULES } from '@/lib/modules';
 import { DashboardCharts } from '@/components/dashboard/DashboardCharts';
+import { SuperAdminDashboard } from '@/components/dashboard/SuperAdminDashboard';
 import {
   Bell,
   Users,
@@ -25,8 +26,28 @@ import {
 } from 'lucide-react';
 
 export default function AdminDashboardPage() {
-  const { user, activeWebsite, websites, selectedSiteCode, languagePreview, hasModule, tr } =
-    useAdmin();
+  const { user, isEditingWebsite } = useAdmin();
+  const isSuperAdmin = user?.role === 'superadmin';
+
+  if (isSuperAdmin && !isEditingWebsite) {
+    return <SuperAdminDashboard />;
+  }
+
+  return <TenantWorkspaceDashboard />;
+}
+
+function TenantWorkspaceDashboard() {
+  const {
+    user,
+    activeWebsite,
+    websites,
+    selectedSiteCode,
+    languagePreview,
+    hasModule,
+    isEditingWebsite,
+    tr,
+  } = useAdmin();
+  const isSuperAdmin = false;
   const [loading, setLoading] = useState(true);
   const [notices, setNotices] = useState<NoticeData[]>([]);
   const [grievances, setGrievances] = useState<GrievanceData[]>([]);
@@ -42,8 +63,6 @@ export default function AdminDashboardPage() {
     pendingGrievances: 0,
     resolvedGrievances: 0,
   });
-
-  const isSuperAdmin = user?.role === 'superadmin';
 
   const fetchDashboardData = useCallback(async () => {
     if (!selectedSiteCode) return;
@@ -256,7 +275,9 @@ export default function AdminDashboardPage() {
     },
   ];
 
-  const visibleQuickLinks = quickLinks.filter((q) => hasModule(q.moduleKey));
+  const visibleQuickLinks = quickLinks.filter(
+    (q) => hasModule(q.moduleKey) && (!isEditingWebsite || q.moduleKey !== 'users')
+  );
 
   const assignedModuleDefs = ALL_MODULES.filter((m) => hasModule(m.key) && m.key !== 'overview');
 

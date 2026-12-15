@@ -69,6 +69,7 @@ const UserSchema = new Schema<IUser>(
     siteCode: { type: String, default: null, index: true }, // null for superadmin
     phone: { type: String, default: '' },
     isActive: { type: Boolean, default: true },
+    tokenVersion: { type: Number, default: 0 },
     lastLogin: { type: Date },
   },
   { timestamps: true }

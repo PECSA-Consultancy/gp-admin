@@ -2,12 +2,11 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAdmin } from '@/context/AdminContext';
 import { ModuleKey } from '@/types';
 import {
   LayoutDashboard,
-  Layers,
   Bell,
   Users,
   Award,
@@ -25,6 +24,7 @@ import {
   CalendarClock,
   Menu,
   ChevronLeft,
+  ArrowLeft,
   ShieldCheck,
   X,
 } from 'lucide-react';
@@ -47,7 +47,18 @@ export function Sidebar({
   onCloseMobile?: () => void;
 }) {
   const pathname = usePathname();
-  const { user, activeWebsite, selectedSiteCode, hasModule, languagePreview, tr } = useAdmin();
+  const router = useRouter();
+  const {
+    user,
+    websites,
+    activeWebsite,
+    selectedSiteCode,
+    isEditingWebsite,
+    exitWebsiteEditor,
+    hasModule,
+    languagePreview,
+    tr,
+  } = useAdmin();
   const [collapsed, setCollapsed] = useState(false);
   const [pendingGrievances, setPendingGrievances] = useState<number>(0);
 
@@ -84,10 +95,10 @@ export function Sidebar({
   const centralNav: SidebarItem[] = [
     {
       key: 'overview',
-      title: 'Control Dashboard',
-      mrTitle: 'मुख्य डॅशबोर्ड',
+      title: isSuperAdmin && !isEditingWebsite ? 'Platform Overview' : 'Workspace Overview',
+      mrTitle: isSuperAdmin && !isEditingWebsite ? 'प्लॅटफॉर्म डॅशबोर्ड' : 'मुख्य डॅशबोर्ड',
       href: '/admin',
-      icon: LayoutDashboard,
+      icon: isSuperAdmin && !isEditingWebsite ? ShieldCheck : LayoutDashboard,
     },
   ];
 
@@ -189,20 +200,15 @@ export function Sidebar({
       mrTitle: 'सर्व पोर्टल्स',
       href: '/admin/websites',
       icon: Globe2,
+      badge: websites.length,
+      badgeTone: 'blue',
     },
     {
       key: 'users',
-      title: 'Users & Module RBAC',
-      mrTitle: 'वापरकर्ते व अधिकार',
+      title: 'Users & Passwords',
+      mrTitle: 'वापरकर्ते व पासवर्ड',
       href: '/admin/users',
       icon: UserCog,
-    },
-    {
-      key: 'page_studio',
-      title: 'Page & Section Studio',
-      mrTitle: 'पेज व सेक्शन स्टुडिओ',
-      href: '/admin/pages',
-      icon: Layers,
     },
     {
       key: 'api_docs',
@@ -215,6 +221,8 @@ export function Sidebar({
 
   const visibleWebsiteNav = websiteAdminNav.filter((item) => hasModule(item.key));
   const visibleErpNav = erpModulesNav.filter((item) => hasModule(item.key));
+  const onTenantPage = [...visibleWebsiteNav, ...visibleErpNav].some((i) => pathname === i.href);
+  const inWebsiteEditor = isSuperAdmin && (isEditingWebsite || onTenantPage);
 
   const renderGroup = (
     heading: string,
@@ -358,10 +366,53 @@ export function Sidebar({
 
       {/* Navigation */}
       <div className="flex-1 px-2.5 py-4 space-y-5 overflow-y-auto">
-        {renderGroup(tr('Central Control', 'मुख्य नियंत्रण'), centralNav)}
-        {renderGroup(tr('Module 1: Website Admin', 'विभाग १: वेबसाइट प्रशासन'), visibleWebsiteNav)}
-        {renderGroup(tr('Assigned ERP Modules', 'नियुक्त ईआरपी विभाग'), visibleErpNav, 'text-blue-400')}
-        {isSuperAdmin && renderGroup(tr('Super Admin Controls', 'सुपर ॲडमिन नियंत्रण'), superAdminNav, 'text-purple-400')}
+        {isSuperAdmin && !inWebsiteEditor ? (
+          renderGroup(
+            tr('Platform Control Tower', 'प्लॅटफॉर्म नियंत्रण'),
+            [...centralNav, ...superAdminNav],
+            'text-purple-400'
+          )
+        ) : (
+          <>
+            {isSuperAdmin && inWebsiteEditor && (
+              <div className="space-y-2 pb-3 border-b border-slate-800/90">
+                <button
+                  type="button"
+                  onClick={() => {
+                    exitWebsiteEditor();
+                    onCloseMobile?.();
+                    router.push('/admin');
+                  }}
+                  title={tr('Back to Super Admin', 'सुपर ॲडमिनकडे परत जा')}
+                  className={`w-full flex items-center ${
+                    collapsed ? 'justify-center px-2' : 'gap-2 px-3'
+                  } py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer`}
+                >
+                  <ArrowLeft className="w-4 h-4 shrink-0" />
+                  {(!collapsed || mobileOpen) && (
+                    <span className="truncate">{tr('Back to Super Admin', 'सुपर ॲडमिनकडे परत जा')}</span>
+                  )}
+                </button>
+                {(!collapsed || mobileOpen) && (
+                  <div className="px-3 py-2 rounded-lg bg-slate-900/90 border border-slate-800">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-amber-400">
+                      {tr('Editing Website', 'संपादित पोर्टल')}
+                    </p>
+                    <p className="text-xs font-bold text-white truncate mt-0.5">
+                      {languagePreview === 'mr'
+                        ? activeWebsite?.marathiName || activeWebsite?.name || selectedSiteCode
+                        : activeWebsite?.name || selectedSiteCode}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {renderGroup(tr('Central Control', 'मुख्य नियंत्रण'), centralNav)}
+            {renderGroup(tr('Website Content Modules', 'वेबसाइट प्रशासन विभाग'), visibleWebsiteNav)}
+            {renderGroup(tr('ERP Modules', 'ईआरपी विभाग'), visibleErpNav, 'text-blue-400')}
+          </>
+        )}
       </div>
 
       {/* Bottom Security / Portal Card */}
@@ -374,10 +425,16 @@ export function Sidebar({
               </span>
               <div className="min-w-0">
                 <p className="text-[11px] font-bold text-white truncate">
-                  {activeWebsite ? activeWebsite.domain : tr('Multi-Tenant Node', 'बहु-ग्रामपंचायत नोड')}
+                  {isSuperAdmin && !inWebsiteEditor
+                    ? `${websites.length} ${tr('GP Websites Managed', 'ग्रामपंचायत पोर्टल्स')}`
+                    : activeWebsite
+                    ? activeWebsite.domain
+                    : tr('Multi-Tenant Node', 'बहु-ग्रामपंचायत नोड')}
                 </p>
                 <p className="text-[10px] text-slate-400 truncate">
-                  {tr('Maharashtra e-Panchayat Grid', 'महाराष्ट्र ई-पंचायत प्रणाली')}
+                  {isSuperAdmin && !inWebsiteEditor
+                    ? tr('Super Admin Control Mode', 'सुपर ॲडमिन नियंत्रण प्रणाली')
+                    : tr('Maharashtra e-Panchayat Grid', 'महाराष्ट्र ई-पंचायत प्रणाली')}
                 </p>
               </div>
             </div>

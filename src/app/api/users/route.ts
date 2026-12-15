@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { getAuthUser } from '@/lib/auth';
-import { getUsers, saveUser } from '@/lib/db';
+import { findUserConflict, getUsers, saveUser } from '@/lib/db';
 import { resolveUserModules } from '@/lib/modules';
+import {
+  BCRYPT_ROUNDS,
+  normalizeAndValidateEmail,
+  normalizeAndValidateUsername,
+  validatePasswordStrength,
+} from '@/lib/userSecurity';
 
 export async function GET(req: NextRequest) {
   try {
@@ -33,14 +39,40 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    if (!body.username || !body.email || !body.password || !body.name) {
+    const name = String(body.name || '').trim();
+    if (!name) {
+      return NextResponse.json({ error: 'Full name is required.' }, { status: 400 });
+    }
+
+    const usernameCheck = normalizeAndValidateUsername(body.username);
+    if (usernameCheck.error) {
+      return NextResponse.json({ error: usernameCheck.error }, { status: 400 });
+    }
+
+    const emailCheck = normalizeAndValidateEmail(body.email);
+    if (emailCheck.error) {
+      return NextResponse.json({ error: emailCheck.error }, { status: 400 });
+    }
+
+    const passwordCheck = validatePasswordStrength(body.password);
+    if (passwordCheck.error) {
+      return NextResponse.json({ error: passwordCheck.error }, { status: 400 });
+    }
+
+    const conflict = await findUserConflict(usernameCheck.value, emailCheck.value);
+    if (conflict) {
       return NextResponse.json(
-        { error: 'name, username, email, and password are required' },
-        { status: 400 }
+        {
+          error:
+            conflict === 'username'
+              ? `Username "${usernameCheck.value}" is already taken.`
+              : `Email "${emailCheck.value}" is already registered to another user.`,
+        },
+        { status: 409 }
       );
     }
 
-    if (body.role === 'admin' && !body.siteCode) {
+    if (body.role !== 'superadmin' && !body.siteCode) {
       return NextResponse.json(
         { error: 'A specific Gram Panchayat siteCode is required for Admin role' },
         { status: 400 }
@@ -48,19 +80,21 @@ export async function POST(req: NextRequest) {
     }
 
     const role = body.role === 'superadmin' ? 'superadmin' : 'admin';
-    const hashedPassword = await bcrypt.hash(body.password, 10);
+    const hashedPassword = await bcrypt.hash(passwordCheck.value, BCRYPT_ROUNDS);
     const created = await saveUser({
-      name: body.name,
-      username: body.username.toLowerCase().trim(),
-      email: body.email.toLowerCase().trim(),
+      name,
+      username: usernameCheck.value,
+      email: emailCheck.value,
       password: hashedPassword,
       role,
       designationLabel:
-        body.designationLabel || (role === 'superadmin' ? 'Super Admin' : 'Website Admin'),
+        String(body.designationLabel || '').trim() ||
+        (role === 'superadmin' ? 'Super Admin' : 'Website Admin'),
       allowedModules: resolveUserModules(role, body.allowedModules),
       siteCode: role === 'superadmin' ? null : body.siteCode,
-      phone: body.phone || '',
-      isActive: body.isActive !== undefined ? body.isActive : true,
+      phone: String(body.phone || '').trim(),
+      isActive: body.isActive !== undefined ? Boolean(body.isActive) : true,
+      tokenVersion: 0,
     });
 
     return NextResponse.json({ success: true, user: created });
@@ -69,4 +103,3 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
-

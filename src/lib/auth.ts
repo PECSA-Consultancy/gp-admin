@@ -26,6 +26,7 @@ export interface TokenPayload {
   allowedModules?: ModuleKey[];
   siteCode?: string | null;
   name: string;
+  tokenVersion?: number;
 }
 
 export function signToken(user: UserData): string {
@@ -38,6 +39,7 @@ export function signToken(user: UserData): string {
     allowedModules: resolveUserModules(user.role, user.allowedModules),
     siteCode: user.siteCode || null,
     name: user.name,
+    tokenVersion: user.tokenVersion ?? 0,
   };
 
   return jwt.sign(payload, getJwtSecret(), { expiresIn: '7d' });
@@ -132,7 +134,31 @@ export async function getAuthUser(req: NextRequest): Promise<TokenPayload | null
   }
 
   if (!token) return null;
-  return verifyToken(token);
+  const payload = verifyToken(token);
+  if (!payload) return null;
+
+  if (payload.id) {
+    const dbUser = await getUserById(payload.id);
+    if (!dbUser || !dbUser.isActive) {
+      return null;
+    }
+    if ((dbUser.tokenVersion ?? 0) !== (payload.tokenVersion ?? 0)) {
+      return null;
+    }
+    return {
+      ...payload,
+      name: dbUser.name,
+      username: dbUser.username,
+      email: dbUser.email,
+      role: dbUser.role,
+      siteCode: dbUser.siteCode,
+      designationLabel: dbUser.designationLabel || payload.designationLabel,
+      allowedModules: resolveUserModules(dbUser.role, dbUser.allowedModules),
+      tokenVersion: dbUser.tokenVersion ?? 0,
+    };
+  }
+
+  return payload;
 }
 
 /**
