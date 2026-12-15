@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { apiErrorResponse } from '@/lib/apiFactory';
 import { getWebsiteByCode, saveGrievance } from '@/lib/db';
 
 const CORS_HEADERS = {
@@ -58,11 +59,8 @@ export async function POST(req: NextRequest) {
       },
       { headers: CORS_HEADERS }
     );
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: error.message || 'Server error' },
-      { status: 500, headers: CORS_HEADERS }
-    );
+  } catch (error: unknown) {
+    return apiErrorResponse(error, 500, CORS_HEADERS);
   }
 }
 

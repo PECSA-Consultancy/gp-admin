@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { apiErrorResponse } from '@/lib/apiFactory';
 import { getAuthUser } from '@/lib/auth';
 import { getWebsites, saveWebsite } from '@/lib/db';
 import { completeWebsiteBilingualFields } from '@/lib/translate';
@@ -21,8 +22,8 @@ export async function GET(req: NextRequest) {
 
     // Superadmin gets all websites
     return NextResponse.json({ websites });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return apiErrorResponse(error);
   }
 }
 
@@ -56,8 +57,8 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ success: true, website: created });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return apiErrorResponse(error);
   }
 }
 

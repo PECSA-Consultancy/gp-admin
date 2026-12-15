@@ -6,6 +6,7 @@ import { WebsiteData } from '@/types';
 import { ModuleGuard, PageHeader } from '@/components/layout/PageHeader';
 import { BilingualField } from '@/components/ui/BilingualField';
 import { MediaUploadField } from '@/components/ui/MediaUploadField';
+import { LoadingCard } from '@/components/ui/AdminPrimitives';
 import { ensureBilingual } from '@/lib/translateClient';
 import {
   SlidersHorizontal,
@@ -14,7 +15,6 @@ import {
   Check,
   RefreshCw,
   Globe,
-  Share2,
 } from 'lucide-react';
 
 function WebsiteSettingsContent() {
@@ -25,10 +25,12 @@ function WebsiteSettingsContent() {
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
-    if (activeWebsite) {
+    if (!activeWebsite) return;
+    const t = setTimeout(() => {
       setFormData(JSON.parse(JSON.stringify(activeWebsite)));
       setLoading(false);
-    }
+    }, 0);
+    return () => clearTimeout(t);
   }, [activeWebsite]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -64,8 +66,8 @@ function WebsiteSettingsContent() {
         tr('Website profile updated successfully!', 'ग्रामपंचायत माहिती यशस्वीरित्या अद्ययावत झाली!')
       );
       setTimeout(() => setToast(null), 3000);
-    } catch (err: any) {
-      alert(err.message);
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Failed to update website settings');
     } finally {
       setSaving(false);
     }
@@ -73,12 +75,10 @@ function WebsiteSettingsContent() {
 
   if (loading) {
     return (
-      <div className="p-12 text-center bg-white rounded-xl border border-slate-200">
-        <RefreshCw className="w-6 h-6 text-emerald-600 animate-spin mx-auto mb-2" />
-        <p className="text-xs text-slate-500 font-medium">
-          {tr('Loading settings...', 'माहिती लोड होत आहे...')}
-        </p>
-      </div>
+      <LoadingCard
+        spinnerClass="text-emerald-600"
+        message={tr('Loading settings...', 'माहिती लोड होत आहे...')}
+      />
     );
   }
 

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { apiErrorResponse } from '@/lib/apiFactory';
 import { getAuthUser, resolveAuthorizedContext } from '@/lib/auth';
 import { getWebsiteByCode, saveWebsite, deleteWebsite } from '@/lib/db';
 import { completeWebsiteBilingualFields } from '@/lib/translate';
@@ -20,8 +21,8 @@ export async function GET(
     if (!website) return NextResponse.json({ error: 'Website not found' }, { status: 404 });
 
     return NextResponse.json({ website });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return apiErrorResponse(error);
   }
 }
 
@@ -50,8 +51,8 @@ export async function PUT(
     });
 
     return NextResponse.json({ success: true, website: updated });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return apiErrorResponse(error);
   }
 }
 
@@ -70,8 +71,8 @@ export async function DELETE(
     if (!success) return NextResponse.json({ error: 'Website not found' }, { status: 404 });
 
     return NextResponse.json({ success: true, message: `Website ${code} deleted` });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return apiErrorResponse(error);
   }
 }
 

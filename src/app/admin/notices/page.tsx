@@ -1,11 +1,14 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import { useAdmin } from '@/context/AdminContext';
 import { NoticeData } from '@/types';
 import { ModuleGuard, PageHeader } from '@/components/layout/PageHeader';
 import { BilingualField } from '@/components/ui/BilingualField';
 import { MediaUploadField } from '@/components/ui/MediaUploadField';
+import { ModalDialog, ModalFooter } from '@/components/ui/ModalDialog';
+import { EmptyStateCard, LoadingCard } from '@/components/ui/AdminPrimitives';
+import { getGpDisplayName, useTenantCollection } from '@/hooks/useTenantCollection';
 import { COMMON_CATEGORY_LABELS, labelOf } from '@/lib/i18n';
 import { ensureBilingual } from '@/lib/translateClient';
 import {
@@ -17,8 +20,6 @@ import {
   Pin,
   Calendar,
   FileText,
-  X,
-  RefreshCw,
   ExternalLink,
 } from 'lucide-react';
 
@@ -34,8 +35,15 @@ const NOTICE_CATEGORY_KEYS = [
 
 function NoticesAdminContent() {
   const { selectedSiteCode, activeWebsite, languagePreview, tr, isMr } = useAdmin();
-  const [notices, setNotices] = useState<NoticeData[]>([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    items: notices,
+    loading,
+    reload: fetchNotices,
+    removeItem,
+  } = useTenantCollection<NoticeData>({
+    endpoint: 'notices',
+    dataKey: 'notices',
+  });
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [modalOpen, setModalOpen] = useState(false);
@@ -51,29 +59,6 @@ function NoticesAdminContent() {
     status: 'published',
     fileUrl: '',
   });
-
-  const fetchNotices = useCallback(async () => {
-    if (!selectedSiteCode) return;
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/notices?siteCode=${selectedSiteCode}`);
-      if (res.ok) {
-        const data = await res.json();
-        setNotices(data.notices || []);
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedSiteCode]);
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      void fetchNotices();
-    }, 0);
-    return () => clearTimeout(t);
-  }, [fetchNotices]);
 
   const handleOpenAdd = () => {
     setEditingNotice(null);
@@ -95,21 +80,11 @@ function NoticesAdminContent() {
     setModalOpen(true);
   };
 
-  const handleDelete = async (id?: string) => {
-    if (
-      !id ||
-      !confirm(tr('Are you sure you want to delete this notice?', 'तुम्हाला ही सूचना नक्की हटवायची आहे का?'))
-    )
-      return;
-    try {
-      const res = await fetch(`/api/notices/${id}?siteCode=${selectedSiteCode}`, {
-        method: 'DELETE',
-      });
-      if (res.ok) fetchNotices();
-    } catch (e) {
-      console.error(e);
-    }
-  };
+  const handleDelete = (id?: string) =>
+    void removeItem(
+      id,
+      tr('Are you sure you want to delete this notice?', 'तुम्हाला ही सूचना नक्की हटवायची आहे का?')
+    );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,9 +129,7 @@ function NoticesAdminContent() {
     return titleEn.includes(q) || titleMr.includes(q) || n.category.includes(q);
   });
 
-  const gpDisplayName = isMr
-    ? activeWebsite?.marathiName || activeWebsite?.name || selectedSiteCode
-    : activeWebsite?.name || selectedSiteCode;
+  const gpDisplayName = getGpDisplayName(activeWebsite, selectedSiteCode, isMr);
 
   return (
     <div className="space-y-6">
@@ -213,23 +186,16 @@ function NoticesAdminContent() {
 
       {/* Notices Grid */}
       {loading ? (
-        <div className="p-12 text-center bg-white rounded-xl border border-slate-200">
-          <RefreshCw className="w-6 h-6 text-blue-600 animate-spin mx-auto mb-2" />
-          <p className="text-xs text-slate-500">{tr('Loading notices...', 'सूचना लोड होत आहेत...')}</p>
-        </div>
+        <LoadingCard message={tr('Loading notices...', 'सूचना लोड होत आहेत...')} />
       ) : filteredNotices.length === 0 ? (
-        <div className="p-12 text-center bg-white rounded-xl border border-dashed border-slate-300">
-          <Bell className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-          <p className="text-sm font-semibold text-slate-700">
-            {tr('No notices found', 'कोणत्याही सूचना आढळल्या नाहीत')}
-          </p>
-          <p className="text-xs text-slate-400 mt-1">
-            {tr(
-              'Click "Publish New Circular" or adjust your filters.',
-              '"नवीन सूचना प्रसिद्ध करा" वर क्लिक करा किंवा फिल्टर बदला.'
-            )}
-          </p>
-        </div>
+        <EmptyStateCard
+          icon={<Bell className="w-10 h-10" />}
+          title={tr('No notices found', 'कोणत्याही सूचना आढळल्या नाहीत')}
+          subtitle={tr(
+            'Click "Publish New Circular" or adjust your filters.',
+            '"नवीन सूचना प्रसिद्ध करा" वर क्लिक करा किंवा फिल्टर बदला.'
+          )}
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredNotices.map((n) => (
@@ -320,30 +286,18 @@ function NoticesAdminContent() {
       )}
 
       {/* Modal */}
-      {modalOpen && (
-        <div
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !saving) setModalOpen(false);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
-        >
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto border border-slate-200">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <h3 className="font-extrabold text-slate-900 text-base">
-                {editingNotice
-                  ? tr('Edit Notice', 'सूचना संपादित करा')
-                  : tr('Publish New Circular', 'नवीन सूचना प्रसिद्ध करा')}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+      <ModalDialog
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        busy={saving}
+        maxWidthClass="max-w-2xl"
+        title={
+          editingNotice
+            ? tr('Edit Notice', 'सूचना संपादित करा')
+            : tr('Publish New Circular', 'नवीन सूचना प्रसिद्ध करा')
+        }
+      >
+        <form onSubmit={handleSubmit} className="space-y-4 mt-4">
               <BilingualField
                 value={formData.title}
                 onChange={(next) => setFormData((prev) => ({ ...prev, title: next }))}
@@ -448,27 +402,13 @@ function NoticesAdminContent() {
                 </label>
               </div>
 
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg hover:bg-slate-50"
-                >
-                  {tr('Cancel', 'रद्द करा')}
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-xs disabled:opacity-60 inline-flex items-center gap-1.5"
-                >
-                  {saving && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-                  <span>{saving ? tr('Saving...', 'जतन होत आहे...') : tr('Save Notice', 'सूचना जतन करा')}</span>
-                </button>
-              </div>
+              <ModalFooter
+                onCancel={() => setModalOpen(false)}
+                saving={saving}
+                submitLabel={tr('Save Notice', 'सूचना जतन करा')}
+              />
             </form>
-          </div>
-        </div>
-      )}
+      </ModalDialog>
     </div>
   );
 }

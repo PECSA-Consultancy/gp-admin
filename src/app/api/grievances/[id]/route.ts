@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { apiErrorResponse } from '@/lib/apiFactory';
 import { resolveAuthorizedContext } from '@/lib/auth';
 import { getGrievances, saveGrievance } from '@/lib/db';
 
@@ -24,8 +25,8 @@ export async function PUT(
     });
 
     return NextResponse.json({ success: true, grievance: updated });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return apiErrorResponse(error);
   }
 }
 

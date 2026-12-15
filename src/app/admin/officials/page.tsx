@@ -1,25 +1,17 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import { useAdmin } from '@/context/AdminContext';
 import { OfficialData } from '@/types';
 import { ModuleGuard, PageHeader } from '@/components/layout/PageHeader';
 import { BilingualField } from '@/components/ui/BilingualField';
 import { MediaUploadField } from '@/components/ui/MediaUploadField';
+import { ModalDialog, ModalFooter } from '@/components/ui/ModalDialog';
+import { EmptyStateCard, LoadingCard } from '@/components/ui/AdminPrimitives';
+import { getGpDisplayName, useTenantCollection } from '@/hooks/useTenantCollection';
 import { COMMON_CATEGORY_LABELS, labelOf } from '@/lib/i18n';
 import { ensureBilingual } from '@/lib/translateClient';
-import {
-  Users,
-  Plus,
-  Trash2,
-  Edit,
-  Phone,
-  Mail,
-  User,
-  X,
-  RefreshCw,
-  Search,
-} from 'lucide-react';
+import { Users, Plus, Trash2, Edit, Phone, Mail, User, Search } from 'lucide-react';
 
 const ROLE_FILTER_KEYS = [
   'all',
@@ -32,8 +24,15 @@ const ROLE_FILTER_KEYS = [
 
 function OfficialsAdminContent() {
   const { selectedSiteCode, activeWebsite, languagePreview, tr, isMr } = useAdmin();
-  const [officials, setOfficials] = useState<OfficialData[]>([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    items: officials,
+    loading,
+    reload: fetchOfficials,
+    removeItem,
+  } = useTenantCollection<OfficialData>({
+    endpoint: 'officials',
+    dataKey: 'officials',
+  });
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [modalOpen, setModalOpen] = useState(false);
@@ -53,29 +52,6 @@ function OfficialsAdminContent() {
     order: 1,
     isActive: true,
   });
-
-  const fetchOfficials = useCallback(async () => {
-    if (!selectedSiteCode) return;
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/officials?siteCode=${selectedSiteCode}`);
-      if (res.ok) {
-        const data = await res.json();
-        setOfficials(data.officials || []);
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedSiteCode]);
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      void fetchOfficials();
-    }, 0);
-    return () => clearTimeout(t);
-  }, [fetchOfficials]);
 
   const handleOpenAdd = () => {
     setEditingOfficial(null);
@@ -101,21 +77,11 @@ function OfficialsAdminContent() {
     setModalOpen(true);
   };
 
-  const handleDelete = async (id?: string) => {
-    if (
-      !id ||
-      !confirm(tr('Are you sure you want to remove this official?', 'हा पदाधिकारी नक्की हटवायचा आहे का?'))
-    )
-      return;
-    try {
-      const res = await fetch(`/api/officials/${id}?siteCode=${selectedSiteCode}`, {
-        method: 'DELETE',
-      });
-      if (res.ok) fetchOfficials();
-    } catch (e) {
-      console.error(e);
-    }
-  };
+  const handleDelete = (id?: string) =>
+    void removeItem(
+      id,
+      tr('Are you sure you want to remove this official?', 'हा पदाधिकारी नक्की हटवायचा आहे का?')
+    );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -163,9 +129,7 @@ function OfficialsAdminContent() {
     );
   });
 
-  const gpDisplayName = isMr
-    ? activeWebsite?.marathiName || activeWebsite?.name || selectedSiteCode
-    : activeWebsite?.name || selectedSiteCode;
+  const gpDisplayName = getGpDisplayName(activeWebsite, selectedSiteCode, isMr);
 
   return (
     <div className="space-y-6">
@@ -222,19 +186,14 @@ function OfficialsAdminContent() {
 
       {/* 5-Column ERP Officials Table */}
       {loading ? (
-        <div className="p-12 text-center bg-white rounded-xl border border-slate-200">
-          <RefreshCw className="w-6 h-6 text-blue-600 animate-spin mx-auto mb-2" />
-          <p className="text-xs text-slate-500">
-            {tr('Loading committee directory...', 'पदाधिकारी यादी लोड होत आहे...')}
-          </p>
-        </div>
+        <LoadingCard
+          message={tr('Loading committee directory...', 'पदाधिकारी यादी लोड होत आहे...')}
+        />
       ) : filtered.length === 0 ? (
-        <div className="p-12 text-center bg-white rounded-xl border border-dashed border-slate-300">
-          <Users className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-          <p className="text-sm font-semibold text-slate-700">
-            {tr('No officials match your filter', 'शोध निकषांनुसार पदाधिकारी आढळले नाहीत')}
-          </p>
-        </div>
+        <EmptyStateCard
+          icon={<Users className="w-10 h-10" />}
+          title={tr('No officials match your filter', 'शोध निकषांनुसार पदाधिकारी आढळले नाहीत')}
+        />
       ) : (
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
@@ -332,30 +291,18 @@ function OfficialsAdminContent() {
       )}
 
       {/* Modal */}
-      {modalOpen && (
-        <div
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !saving) setModalOpen(false);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
-        >
-          <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 max-h-[90vh] overflow-y-auto border border-slate-200">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <h3 className="font-extrabold text-slate-900 text-base">
-                {editingOfficial
-                  ? tr('Edit Official', 'पदाधिकारी संपादित करा')
-                  : tr('Add New Official', 'नवीन पदाधिकारी जोडा')}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4 mt-4 text-xs">
+      <ModalDialog
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        busy={saving}
+        maxWidthClass="max-w-xl"
+        title={
+          editingOfficial
+            ? tr('Edit Official', 'पदाधिकारी संपादित करा')
+            : tr('Add New Official', 'नवीन पदाधिकारी जोडा')
+        }
+      >
+        <form onSubmit={handleSubmit} className="space-y-4 mt-4 text-xs">
               <BilingualField
                 value={formData.name}
                 onChange={(next) => setFormData((prev) => ({ ...prev, name: next }))}
@@ -469,27 +416,13 @@ function OfficialsAdminContent() {
                 uploadLabelMr="फोटो अपलोड"
               />
 
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 border border-slate-300 text-slate-700 font-semibold rounded-lg hover:bg-slate-50"
-                >
-                  {tr('Cancel', 'रद्द करा')}
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-xs disabled:opacity-60 inline-flex items-center gap-1.5"
-                >
-                  {saving && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-                  <span>{saving ? tr('Saving...', 'जतन होत आहे...') : tr('Save Official', 'पदाधिकारी जतन करा')}</span>
-                </button>
-              </div>
+              <ModalFooter
+                onCancel={() => setModalOpen(false)}
+                saving={saving}
+                submitLabel={tr('Save Official', 'पदाधिकारी जतन करा')}
+              />
             </form>
-          </div>
-        </div>
-      )}
+      </ModalDialog>
     </div>
   );
 }

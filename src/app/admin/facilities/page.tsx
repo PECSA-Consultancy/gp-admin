@@ -1,30 +1,34 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAdmin } from '@/context/AdminContext';
 import { FacilityData } from '@/types';
 import { ModuleGuard, PageHeader } from '@/components/layout/PageHeader';
 import { BilingualField } from '@/components/ui/BilingualField';
 import { MediaUploadField } from '@/components/ui/MediaUploadField';
+import { ModalDialog, ModalFooter } from '@/components/ui/ModalDialog';
+import {
+  EmptyStateCard,
+  FIELD_CONTROL_CLASS,
+  LoadingCard,
+} from '@/components/ui/AdminPrimitives';
+import { getGpDisplayName, useTenantCollection } from '@/hooks/useTenantCollection';
 import { COMMON_CATEGORY_LABELS, labelOf } from '@/lib/i18n';
 import { ensureBilingual } from '@/lib/translateClient';
-import {
-  Building2,
-  Plus,
-  Trash2,
-  Edit,
-  X,
-  RefreshCw,
-  MapPin,
-} from 'lucide-react';
+import { Building2, Plus, Trash2, Edit, MapPin } from 'lucide-react';
 
 function FacilitiesAdminContent() {
   const { selectedSiteCode, activeWebsite, languagePreview, tr, isMr } = useAdmin();
-  const gpDisplayName = isMr
-    ? activeWebsite?.marathiName || activeWebsite?.name || selectedSiteCode
-    : activeWebsite?.name || selectedSiteCode;
-  const [facilities, setFacilities] = useState<FacilityData[]>([]);
-  const [loading, setLoading] = useState(true);
+  const gpDisplayName = getGpDisplayName(activeWebsite, selectedSiteCode, isMr);
+  const {
+    items: facilities,
+    loading,
+    reload: fetchFacilities,
+    removeItem,
+  } = useTenantCollection<FacilityData>({
+    endpoint: 'facilities',
+    dataKey: 'facilities',
+  });
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editingItem, setEditingItem] = useState<FacilityData | null>(null);
@@ -38,26 +42,6 @@ function FacilitiesAdminContent() {
     photoUrl: '',
     order: 1,
   });
-
-  const fetchFacilities = async () => {
-    if (!selectedSiteCode) return;
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/facilities?siteCode=${selectedSiteCode}`);
-      if (res.ok) {
-        const data = await res.json();
-        setFacilities(data.facilities || []);
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchFacilities();
-  }, [selectedSiteCode]);
 
   const handleOpenAdd = () => {
     setEditingItem(null);
@@ -79,21 +63,11 @@ function FacilitiesAdminContent() {
     setModalOpen(true);
   };
 
-  const handleDelete = async (id?: string) => {
-    if (
-      !id ||
-      !confirm(tr('Are you sure you want to remove this facility?', 'ही सुविधा नक्की हटवायची आहे का?'))
-    )
-      return;
-    try {
-      const res = await fetch(`/api/facilities/${id}?siteCode=${selectedSiteCode}`, {
-        method: 'DELETE',
-      });
-      if (res.ok) fetchFacilities();
-    } catch (e) {
-      console.error(e);
-    }
-  };
+  const handleDelete = (id?: string) =>
+    void removeItem(
+      id,
+      tr('Are you sure you want to remove this facility?', 'ही सुविधा नक्की हटवायची आहे का?')
+    );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,13 +92,13 @@ function FacilitiesAdminContent() {
 
       if (res.ok) {
         setModalOpen(false);
-        fetchFacilities();
+        await fetchFacilities();
       } else {
         const err = await res.json();
         alert(err.error || 'Failed to save facility');
       }
-    } catch (err: any) {
-      alert(err.message);
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Failed to save facility');
     } finally {
       setSaving(false);
     }
@@ -154,19 +128,15 @@ function FacilitiesAdminContent() {
 
       {/* Grid of Facilities */}
       {loading ? (
-        <div className="p-12 text-center bg-white rounded-xl border border-slate-200">
-          <RefreshCw className="w-6 h-6 text-emerald-600 animate-spin mx-auto mb-2" />
-          <p className="text-xs text-slate-500">
-            {tr('Loading facilities...', 'सुविधा लोड होत आहेत...')}
-          </p>
-        </div>
+        <LoadingCard
+          spinnerClass="text-emerald-600"
+          message={tr('Loading facilities...', 'सुविधा लोड होत आहेत...')}
+        />
       ) : facilities.length === 0 ? (
-        <div className="p-12 text-center bg-white rounded-xl border border-dashed border-slate-300">
-          <Building2 className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-          <p className="text-sm font-semibold text-slate-700">
-            {tr('No facilities recorded', 'कोणत्याही सुविधा नोंदवलेल्या नाहीत')}
-          </p>
-        </div>
+        <EmptyStateCard
+          icon={<Building2 className="w-10 h-10" />}
+          title={tr('No facilities recorded', 'कोणत्याही सुविधा नोंदवलेल्या नाहीत')}
+        />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {facilities.map((f) => (
@@ -239,145 +209,124 @@ function FacilitiesAdminContent() {
       )}
 
       {/* Modal Dialog */}
-      {modalOpen && (
-        <div
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !saving) setModalOpen(false);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
-        >
-          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto border border-slate-200">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <h3 className="font-bold text-slate-900 text-base">
-                {editingItem
-                  ? tr('Edit Facility', 'सुविधा संपादित करा')
-                  : tr('Add Village Facility', 'नवीन सुविधा जोडा')}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
+      <ModalDialog
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        busy={saving}
+        maxWidthClass="max-w-lg"
+        title={
+          editingItem
+            ? tr('Edit Facility', 'सुविधा संपादित करा')
+            : tr('Add Village Facility', 'नवीन सुविधा जोडा')
+        }
+      >
+        <form onSubmit={handleSubmit} className="space-y-4 mt-4 text-xs">
+          <BilingualField
+            value={formData.name}
+            onChange={(next) => setFormData((prev) => ({ ...prev, name: next }))}
+            enLabel="Facility Name (English)"
+            mrLabel="सुविधेचे नाव (मराठी)"
+            requiredEn
+            requiredMr
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
+                {tr('Category', 'वर्ग')}
+              </label>
+              <select
+                value={formData.category}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    category: e.target.value as FacilityData['category'],
+                  })
+                }
+                className={FIELD_CONTROL_CLASS}
               >
-                <X className="w-5 h-5" />
-              </button>
+                <option value="education">शिक्षण (Education)</option>
+                <option value="health">आरोग्य (Healthcare)</option>
+                <option value="water">पिण्याचे पाणी (Drinking Water)</option>
+                <option value="sanitation">स्वच्छता (Sanitation)</option>
+                <option value="roads">रस्ते (Roads)</option>
+                <option value="community">सामाजिक (Community)</option>
+                <option value="energy">सौर / ऊर्जा (Solar / Energy)</option>
+              </select>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4 mt-4 text-xs">
-              <BilingualField
-                value={formData.name}
-                onChange={(next) => setFormData((prev) => ({ ...prev, name: next }))}
-                enLabel="Facility Name (English)"
-                mrLabel="सुविधेचे नाव (मराठी)"
-                requiredEn
-                requiredMr
+            <div>
+              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
+                {tr('Total Units Count', 'एकूण संख्या')}
+              </label>
+              <input
+                type="number"
+                value={formData.count || 1}
+                onChange={(e) =>
+                  setFormData({ ...formData, count: parseInt(e.target.value, 10) || 1 })
+                }
+                className={FIELD_CONTROL_CLASS}
               />
+            </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    {tr('Category', 'वर्ग')}
-                  </label>
-                  <select
-                    value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
-                  >
-                    <option value="education">शिक्षण (Education)</option>
-                    <option value="health">आरोग्य (Healthcare)</option>
-                    <option value="water">पिण्याचे पाणी (Drinking Water)</option>
-                    <option value="sanitation">स्वच्छता (Sanitation)</option>
-                    <option value="roads">रस्ते (Roads)</option>
-                    <option value="community">सामाजिक (Community)</option>
-                    <option value="energy">सौर / ऊर्जा (Solar / Energy)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    {tr('Total Units Count', 'एकूण संख्या')}
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.count || 1}
-                    onChange={(e) =>
-                      setFormData({ ...formData, count: parseInt(e.target.value) || 1 })
-                    }
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    {tr('Order', 'क्रम')}
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.order || 1}
-                    onChange={(e) =>
-                      setFormData({ ...formData, order: parseInt(e.target.value, 10) || 1 })
-                    }
-                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  {tr('Location / Address within Village', 'गावातील ठिकाण / पत्ता')}
-                </label>
-                <input
-                  type="text"
-                  value={formData.location || ''}
-                  onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                  placeholder={tr(
-                    'e.g. Near Main Bus Stand / Ward No. 2',
-                    'उदा. मुख्य बस स्थानकाजवळ / वॉर्ड क्र. २'
-                  )}
-                  className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-600"
-                />
-              </div>
-
-              <MediaUploadField
-                label={tr('Facility Photo (Optional)', 'सुविधेचे छायाचित्र (ऐच्छिक)')}
-                value={formData.photoUrl || ''}
-                onChange={(nextUrl) => setFormData({ ...formData, photoUrl: nextUrl })}
-                siteCode={selectedSiteCode}
-                previewMode="banner"
-                placeholder="https://... or upload photo"
-                uploadLabelEn="Upload Photo"
-                uploadLabelMr="फोटो अपलोड"
+            <div>
+              <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
+                {tr('Order', 'क्रम')}
+              </label>
+              <input
+                type="number"
+                value={formData.order || 1}
+                onChange={(e) =>
+                  setFormData({ ...formData, order: parseInt(e.target.value, 10) || 1 })
+                }
+                className={FIELD_CONTROL_CLASS}
               />
-
-              <BilingualField
-                type="textarea"
-                rows={2}
-                value={formData.description}
-                onChange={(next) => setFormData((prev) => ({ ...prev, description: next }))}
-                enLabel="Description (English)"
-                mrLabel="वर्णन (मराठी)"
-              />
-
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 border border-slate-300 text-slate-700 font-semibold rounded-lg hover:bg-slate-50"
-                >
-                  {tr('Cancel', 'रद्द करा')}
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-xs disabled:opacity-60 inline-flex items-center gap-1.5"
-                >
-                  {saving && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-                  <span>{saving ? tr('Saving...', 'जतन होत आहे...') : tr('Save Facility', 'सुविधा जतन करा')}</span>
-                </button>
-              </div>
-            </form>
+            </div>
           </div>
-        </div>
-      )}
+
+          <div>
+            <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1">
+              {tr('Location / Address within Village', 'गावातील ठिकाण / पत्ता')}
+            </label>
+            <input
+              type="text"
+              value={formData.location || ''}
+              onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+              placeholder={tr(
+                'e.g. Near Main Bus Stand / Ward No. 2',
+                'उदा. मुख्य बस स्थानकाजवळ / वॉर्ड क्र. २'
+              )}
+              className={FIELD_CONTROL_CLASS}
+            />
+          </div>
+
+          <MediaUploadField
+            label={tr('Facility Photo (Optional)', 'सुविधेचे छायाचित्र (ऐच्छिक)')}
+            value={formData.photoUrl || ''}
+            onChange={(nextUrl) => setFormData({ ...formData, photoUrl: nextUrl })}
+            siteCode={selectedSiteCode}
+            previewMode="banner"
+            placeholder="https://... or upload photo"
+            uploadLabelEn="Upload Photo"
+            uploadLabelMr="फोटो अपलोड"
+          />
+
+          <BilingualField
+            type="textarea"
+            rows={2}
+            value={formData.description}
+            onChange={(next) => setFormData((prev) => ({ ...prev, description: next }))}
+            enLabel="Description (English)"
+            mrLabel="वर्णन (मराठी)"
+          />
+
+          <ModalFooter
+            onCancel={() => setModalOpen(false)}
+            saving={saving}
+            submitLabel={tr('Save Facility', 'सुविधा जतन करा')}
+          />
+        </form>
+      </ModalDialog>
     </div>
   );
 }
