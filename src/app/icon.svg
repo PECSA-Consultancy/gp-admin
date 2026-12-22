@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde68a" />
+      <stop offset="100%" stop-color="#fef9c3" />
+    </linearGradient>
+    <linearGradient id="hills" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22c55e" />
+      <stop offset="100%" stop-color="#15803d" />
+    </linearGradient>
+    <clipPath id="badge">
+      <rect x="2" y="2" width="60" height="60" rx="14" ry="14" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#badge)">
+    <!-- Warm sunrise sky -->
+    <rect x="2" y="2" width="60" height="60" fill="url(#sky)" />
+
+    <!-- Rising golden sun -->
+    <circle cx="47" cy="17" r="7.5" fill="#f59e0b" />
+    <circle cx="47" cy="17" r="10.5" fill="#f59e0b" opacity="0.22" />
+
+    <!-- Distant green hills -->
+    <path d="M2 41 Q18 29 36 37 T62 35 L62 62 L2 62 Z" fill="#4ade80" />
+    <path d="M2 44 Q24 36 44 43 T62 41 L62 62 L2 62 Z" fill="url(#hills)" />
+
+    <!-- Village banyan / neem tree on the left -->
+    <rect x="13" y="34" width="3.5" height="12" rx="1" fill="#78350f" />
+    <circle cx="15" cy="30" r="7.5" fill="#166534" />
+    <circle cx="11.5" cy="32" r="5" fill="#15803d" />
+    <circle cx="18.5" cy="32" r="5" fill="#16a34a" />
+
+    <!-- Village Gram Panchayat cottage / hut -->
+    <rect x="26" y="32" width="22" height="15" rx="1.5" fill="#fffbeb" stroke="#92400e" stroke-width="1.2" />
+    <!-- Terracotta pitched roof -->
+    <path d="M22.5 34 L37 21.5 L51.5 34 Z" fill="#c2410c" stroke="#7c2d12" stroke-width="1.2" stroke-linejoin="round" />
+    <!-- Door & small window -->
+    <rect x="33.5" y="37" width="7" height="10" rx="1" fill="#7c2d12" />
+    <rect x="28.5" y="36.5" width="3.2" height="3.2" rx="0.5" fill="#f59e0b" />
+    <rect x="42.3" y="36.5" width="3.2" height="3.2" rx="0.5" fill="#f59e0b" />
+
+    <!-- Rural soil path & tricolor accent bar -->
+    <path d="M35 47 Q33 53 26 57 L40 57 Q39 52 39 47 Z" fill="#d97706" opacity="0.65" />
+    <rect x="2" y="57.5" width="20" height="4.5" fill="#f97316" />
+    <rect x="22" y="57.5" width="20" height="4.5" fill="#ffffff" />
+    <rect x="42" y="57.5" width="20" height="4.5" fill="#16a34a" />
+  </g>
+
+  <!-- Subtle border -->
+  <rect x="2" y="2" width="60" height="60" rx="14" ry="14" fill="none" stroke="#15803d" stroke-width="1.5" opacity="0.45" />
+</svg>
