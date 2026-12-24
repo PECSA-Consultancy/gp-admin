@@ -8,6 +8,16 @@ export function apiErrorResponse(
   status = 500,
   headers?: Record<string, string>
 ): NextResponse {
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    (error as { code?: number }).code === 11000
+  ) {
+    return NextResponse.json(
+      { error: 'A duplicate record with the same identifier already exists for this Gram Panchayat.' },
+      { status: 409, headers }
+    );
+  }
   const message = error instanceof Error ? error.message : 'Server error';
   return NextResponse.json({ error: message }, { status, headers });
 }

@@ -10,6 +10,14 @@ import {
   GalleryItemData,
   FacilityData,
   GrievanceData,
+  HousingPropertyData,
+  HousingDemandRecordData,
+  HousingRegisterLogData,
+  HousingNamunaAData,
+  TaxRuleConfigData,
+  CitizenCertificateData,
+  GramSabhaMeetingData,
+  CitizenHouseholdData,
 } from '@/types';
 
 // Helper for bilingual schema
@@ -310,6 +318,366 @@ const MediaAssetSchema = new Schema<IMediaAsset>(
   { timestamps: true }
 );
 
+/* =========================================================================
+   12. Housing Module Models (Namuna 8, Namuna 9, Namuna 10)
+   ========================================================================= */
+export interface IHousingProperty extends Omit<HousingPropertyData, '_id'>, Document {}
+
+const HousingPropertySchema = new Schema<IHousingProperty>(
+  {
+    siteCode: { type: String, required: true, index: true },
+    srNo: { type: Number, default: 0 },
+    propertyNumber: { type: String, required: true, trim: true },
+    wardNumber: { type: String, required: true, trim: true },
+    roadOrStreetName: BilingualSchema,
+    surveyOrGatNo: { type: String, default: '' },
+    ownerName: BilingualSchema,
+    fatherOrSpouseName: BilingualSchema,
+    occupierName: BilingualSchema,
+    propertyDescription: BilingualSchema,
+    mobile: { type: String, default: '' },
+    category: {
+      type: String,
+      enum: ['residential', 'gharkul', 'commercial', 'mixed', 'open_plot', 'public_building'],
+      default: 'residential',
+    },
+    constructionType: {
+      type: String,
+      enum: ['rcc', 'pakka', 'ardha_pakka', 'kaccha', 'hut_shed', 'open_plot'],
+      default: 'pakka',
+    },
+    usageType: {
+      type: String,
+      enum: ['self_occupied', 'rented', 'vacant', 'institutional'],
+      default: 'self_occupied',
+    },
+    lengthFt: { type: Number, default: 0 },
+    widthFt: { type: Number, default: 0 },
+    totalAreaSqFt: { type: Number, default: 0 },
+    totalAreaSqM: { type: Number, default: 0 },
+    builtUpSqFt: { type: Number, default: 0 },
+    floors: { type: Number, default: 1 },
+    constructionYear: { type: String, default: '' },
+    assessmentPeriod: { type: String, default: '' },
+    assessment: {
+      landRate: { type: Number, default: 0 },
+      buildingRate: { type: Number, default: 0 },
+      constructionRate: { type: Number, default: 0 },
+      depreciationRate: { type: Number, default: 0.9 },
+      usageFactor: { type: Number, default: 1 },
+      capitalValue: { type: Number, default: 0 },
+      taxRatePaise: { type: Number, default: 0 },
+      buildingOrLandTax: { type: Number, default: 0 },
+      streetLightTax: { type: Number, default: 0 },
+      healthTax: { type: Number, default: 0 },
+      generalWaterTax: { type: Number, default: 0 },
+      specialWaterTax: { type: Number, default: 0 },
+      totalTax: { type: Number, default: 0 },
+      appealRemarks: { type: String, default: '' },
+    },
+    boundaries: {
+      east: { type: String, default: '' },
+      west: { type: String, default: '' },
+      north: { type: String, default: '' },
+      south: { type: String, default: '' },
+    },
+    gharkul: {
+      isBeneficiary: { type: Boolean, default: false },
+      schemeName: { type: String, default: '' },
+      sanctionId: { type: String, default: '' },
+      stage: {
+        type: String,
+        enum: ['none', 'surveyed', 'sanctioned', 'plinth', 'lintel', 'completed'],
+        default: 'none',
+      },
+    },
+    utilities: {
+      hasWaterConnection: { type: Boolean, default: false },
+      hasToilet: { type: Boolean, default: true },
+      hasElectricity: { type: Boolean, default: true },
+    },
+    status: {
+      type: String,
+      enum: ['verified', 'draft', 'disputed', 'archived'],
+      default: 'verified',
+    },
+    remarks: BilingualSchema,
+    photoUrl: { type: String, default: '' },
+    metadata: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+HousingPropertySchema.index({ siteCode: 1, propertyNumber: 1 }, { unique: true });
+
+export interface IHousingDemandRecord extends Omit<HousingDemandRecordData, '_id'>, Document {}
+
+const HousingDemandRecordSchema = new Schema<IHousingDemandRecord>(
+  {
+    siteCode: { type: String, required: true, index: true },
+    propertyId: { type: String, required: true, index: true },
+    propertyNumber: { type: String, required: true, trim: true },
+    wardNumber: { type: String, default: '' },
+    financialYear: { type: String, required: true, trim: true },
+    registerSerialNo: { type: String, required: true, trim: true },
+    billNumber: { type: String, default: '' },
+    billDate: { type: String, default: '' },
+    householdHead: BilingualSchema,
+    familyMembersCount: { type: Number, default: 1 },
+    occupancyStatus: {
+      type: String,
+      enum: ['occupied', 'rented', 'vacant', 'under_construction'],
+      default: 'occupied',
+    },
+    housingCondition: {
+      type: String,
+      enum: ['good', 'needs_repair', 'dilapidated', 'new_gharkul'],
+      default: 'good',
+    },
+    allotmentReference: { type: String, default: '' },
+    waterSupplyConnected: { type: Boolean, default: false },
+    sanitationVerified: { type: Boolean, default: true },
+    verificationStatus: {
+      type: String,
+      enum: ['pending', 'verified', 'flagged'],
+      default: 'verified',
+    },
+    verifiedBy: { type: String, default: '' },
+    billItems: { type: Schema.Types.Mixed, default: null },
+    paymentStatus: {
+      type: String,
+      enum: ['unpaid', 'partial', 'paid'],
+      default: 'unpaid',
+    },
+    paidAmount: { type: Number, default: 0 },
+    remarks: BilingualSchema,
+    taxDeferred: { type: Boolean, default: true },
+  },
+  { timestamps: true }
+);
+HousingDemandRecordSchema.index(
+  { siteCode: 1, propertyId: 1, financialYear: 1 },
+  { unique: true }
+);
+
+export interface IHousingRegisterLog extends Omit<HousingRegisterLogData, '_id'>, Document {}
+
+const HousingRegisterLogSchema = new Schema<IHousingRegisterLog>(
+  {
+    siteCode: { type: String, required: true, index: true },
+    propertyId: { type: String, required: true, index: true },
+    propertyNumber: { type: String, required: true, trim: true },
+    wardNumber: { type: String, default: '' },
+    entryNumber: { type: String, required: true, trim: true },
+    bookNumber: { type: String, default: '' },
+    receiptNumber: { type: String, default: '' },
+    billNumber: { type: String, default: '' },
+    entryDate: { type: String, required: true },
+    financialYear: { type: String, required: true, trim: true },
+    entryType: {
+      type: String,
+      enum: [
+        'tax_receipt',
+        'allotment',
+        'mutation',
+        'inspection',
+        'completion',
+        'ownership_noc',
+        'verification',
+      ],
+      default: 'tax_receipt',
+    },
+    applicantName: BilingualSchema,
+    subject: BilingualSchema,
+    details: BilingualSchema,
+    receiptItems: { type: Schema.Types.Mixed, default: null },
+    amountInWords: BilingualSchema,
+    paymentMode: {
+      type: String,
+      enum: ['cash', 'upi', 'cheque', 'dd', 'online'],
+      default: 'cash',
+    },
+    transactionRef: { type: String, default: '' },
+    officerName: { type: String, default: '' },
+    gramSabhaResolutionNo: { type: String, default: '' },
+    attachmentUrl: { type: String, default: '' },
+    status: {
+      type: String,
+      enum: ['issued', 'verified', 'pending', 'cancelled'],
+      default: 'verified',
+    },
+  },
+  { timestamps: true }
+);
+HousingRegisterLogSchema.index({ siteCode: 1, entryNumber: 1 }, { unique: true });
+
+export interface IHousingNamunaA extends Omit<HousingNamunaAData, '_id'>, Document {}
+
+const HousingNamunaASchema = new Schema<IHousingNamunaA>(
+  {
+    siteCode: { type: String, required: true, index: true },
+    propertyId: { type: String, required: true, index: true },
+    propertyNumber: { type: String, required: true, trim: true },
+    wardNumber: { type: String, default: '' },
+    billNumber: { type: String, default: '' },
+    noticeNumber: { type: String, required: true, trim: true },
+    noticeDate: { type: String, required: true },
+    financialYear: { type: String, required: true, trim: true },
+    recipientName: BilingualSchema,
+    villageName: BilingualSchema,
+    taxOrDuesDescription: BilingualSchema,
+    againstDepartment: BilingualSchema,
+    periodStart: { type: String, default: '' },
+    periodEnd: { type: String, default: '' },
+    periodYearsLabel: { type: String, default: '1 Year' },
+    demandAmount: { type: Number, default: 0 },
+    noticeFeeRupees: { type: Number, default: 12 },
+    noticeFeePaise: { type: Number, default: 0 },
+    totalPayable: { type: Number, default: 0 },
+    dueDays: { type: Number, default: 30 },
+    orderPlace: { type: String, default: '' },
+    officerTitle: { type: String, default: '' },
+    status: {
+      type: String,
+      enum: ['issued', 'served', 'paid', 'warrant_stage', 'cancelled'],
+      default: 'issued',
+    },
+    remarks: BilingualSchema,
+  },
+  { timestamps: true }
+);
+HousingNamunaASchema.index({ siteCode: 1, noticeNumber: 1 }, { unique: true });
+
+export interface ITaxRuleConfig extends Omit<TaxRuleConfigData, '_id'>, Document {}
+
+const TaxRuleConfigSchema = new Schema<ITaxRuleConfig>(
+  {
+    siteCode: { type: String, required: true, index: true },
+    financialYear: { type: String, required: true, trim: true },
+    houseTaxRatePer1000: { type: Number, default: 1.3 },
+    streetLightTaxFlat: { type: Number, default: 40 },
+    healthTaxFlat: { type: Number, default: 40 },
+    generalWaterTaxFlat: { type: Number, default: 120 },
+    specialWaterTaxFlat: { type: Number, default: 1000 },
+    earlyRebatePercent: { type: Number, default: 5 },
+    latePenaltyPercent: { type: Number, default: 5 },
+    writNoticeFee: { type: Number, default: 12 },
+    warrantFeeDefault: { type: Number, default: 25 },
+    rebateDeadlineLabel: { type: String, default: '30 September' },
+    penaltyStartLabel: { type: String, default: '31 March' },
+  },
+  { timestamps: true }
+);
+TaxRuleConfigSchema.index({ siteCode: 1, financialYear: 1 }, { unique: true });
+
+export interface ICitizenCertificate extends Omit<CitizenCertificateData, '_id'>, Document {}
+
+const CitizenCertificateSchema = new Schema<ICitizenCertificate>(
+  {
+    siteCode: { type: String, required: true, index: true },
+    certificateNumber: { type: String, required: true, trim: true },
+    certificateType: {
+      type: String,
+      enum: ['residence', 'income', 'no_dues', 'water_noc', 'construction_noc', 'vital_extract'],
+      default: 'residence',
+    },
+    issueDate: { type: String, required: true },
+    validUntil: { type: String, default: '' },
+    propertyId: { type: String, default: '' },
+    propertyNumber: { type: String, default: '' },
+    wardNumber: { type: String, default: '' },
+    applicantName: BilingualSchema,
+    fatherOrSpouseName: BilingualSchema,
+    purpose: BilingualSchema,
+    annualIncome: { type: Number, default: 0 },
+    aadhaarLast4: { type: String, default: '' },
+    rationCardNo: { type: String, default: '' },
+    noDuesVerified: { type: Boolean, default: false },
+    photoUrl: { type: String, default: '' },
+    officerName: { type: String, default: '' },
+    verificationHash: { type: String, required: true, index: true },
+    status: {
+      type: String,
+      enum: ['issued', 'draft', 'revoked'],
+      default: 'issued',
+    },
+    remarks: BilingualSchema,
+  },
+  { timestamps: true }
+);
+CitizenCertificateSchema.index({ siteCode: 1, certificateNumber: 1 }, { unique: true });
+
+export interface IGramSabhaMeeting extends Omit<GramSabhaMeetingData, '_id'>, Document {}
+
+const GramSabhaMeetingSchema = new Schema<IGramSabhaMeeting>(
+  {
+    siteCode: { type: String, required: true, index: true },
+    meetingNumber: { type: String, required: true, trim: true },
+    meetingType: {
+      type: String,
+      enum: ['gram_sabha', 'masik_sabha', 'mahila_sabha', 'special_sabha'],
+      default: 'gram_sabha',
+    },
+    meetingDate: { type: String, required: true },
+    meetingTime: { type: String, default: '11:00 AM' },
+    venue: BilingualSchema,
+    title: BilingualSchema,
+    agenda: BilingualSchema,
+    minutes: BilingualSchema,
+    resolutions: [{ type: String }],
+    presidingOfficer: { type: String, default: '' },
+    attendanceCount: { type: Number, default: 0 },
+    womenAttendanceCount: { type: Number, default: 0 },
+    quorumMet: { type: Boolean, default: true },
+    attachmentUrl: { type: String, default: '' },
+    status: {
+      type: String,
+      enum: ['scheduled', 'completed', 'cancelled'],
+      default: 'scheduled',
+    },
+  },
+  { timestamps: true }
+);
+GramSabhaMeetingSchema.index({ siteCode: 1, meetingNumber: 1 }, { unique: true });
+
+export interface ICitizenHousehold extends Omit<CitizenHouseholdData, '_id'>, Document {}
+
+const CitizenHouseholdSchema = new Schema<ICitizenHousehold>(
+  {
+    siteCode: { type: String, required: true, index: true },
+    householdUid: { type: String, required: true, trim: true },
+    propertyId: { type: String, default: '' },
+    propertyNumber: { type: String, default: '' },
+    wardNumber: { type: String, required: true, trim: true },
+    headName: BilingualSchema,
+    mobile: { type: String, default: '' },
+    familyMembersCount: { type: Number, default: 1 },
+    annualIncome: { type: Number, default: 0 },
+    socialCategory: {
+      type: String,
+      enum: ['general', 'obc', 'sc', 'st', 'nt_vjnt', 'sbc'],
+      default: 'general',
+    },
+    rationCardType: {
+      type: String,
+      enum: ['apl', 'bpl', 'aay', 'none'],
+      default: 'apl',
+    },
+    occupation: {
+      type: String,
+      enum: ['farmer', 'agri_labor', 'self_employed', 'salaried', 'other'],
+      default: 'farmer',
+    },
+    hasAgriculturalLand: { type: Boolean, default: false },
+    isWidowHeaded: { type: Boolean, default: false },
+    hasSeniorCitizen: { type: Boolean, default: false },
+    hasDisabledMember: { type: Boolean, default: false },
+    needsGharkul: { type: Boolean, default: false },
+    remarks: BilingualSchema,
+  },
+  { timestamps: true }
+);
+CitizenHouseholdSchema.index({ siteCode: 1, householdUid: 1 }, { unique: true });
+
 export const Website: Model<IWebsite> =
   mongoose.models.Website || mongoose.model<IWebsite>('Website', WebsiteSchema);
 
@@ -342,3 +710,35 @@ export const Grievance: Model<IGrievance> =
 
 export const MediaAsset: Model<IMediaAsset> =
   mongoose.models.MediaAsset || mongoose.model<IMediaAsset>('MediaAsset', MediaAssetSchema);
+
+export const HousingProperty: Model<IHousingProperty> =
+  mongoose.models.HousingProperty ||
+  mongoose.model<IHousingProperty>('HousingProperty', HousingPropertySchema);
+
+export const HousingDemandRecord: Model<IHousingDemandRecord> =
+  mongoose.models.HousingDemandRecord ||
+  mongoose.model<IHousingDemandRecord>('HousingDemandRecord', HousingDemandRecordSchema);
+
+export const HousingRegisterLog: Model<IHousingRegisterLog> =
+  mongoose.models.HousingRegisterLog ||
+  mongoose.model<IHousingRegisterLog>('HousingRegisterLog', HousingRegisterLogSchema);
+
+export const HousingNamunaA: Model<IHousingNamunaA> =
+  mongoose.models.HousingNamunaA ||
+  mongoose.model<IHousingNamunaA>('HousingNamunaA', HousingNamunaASchema);
+
+export const TaxRuleConfig: Model<ITaxRuleConfig> =
+  mongoose.models.TaxRuleConfig ||
+  mongoose.model<ITaxRuleConfig>('TaxRuleConfig', TaxRuleConfigSchema);
+
+export const CitizenCertificate: Model<ICitizenCertificate> =
+  mongoose.models.CitizenCertificate ||
+  mongoose.model<ICitizenCertificate>('CitizenCertificate', CitizenCertificateSchema);
+
+export const GramSabhaMeeting: Model<IGramSabhaMeeting> =
+  mongoose.models.GramSabhaMeeting ||
+  mongoose.model<IGramSabhaMeeting>('GramSabhaMeeting', GramSabhaMeetingSchema);
+
+export const CitizenHousehold: Model<ICitizenHousehold> =
+  mongoose.models.CitizenHousehold ||
+  mongoose.model<ICitizenHousehold>('CitizenHousehold', CitizenHouseholdSchema);

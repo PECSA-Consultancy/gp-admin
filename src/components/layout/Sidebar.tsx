@@ -19,6 +19,7 @@ import {
   UserCog,
   Code2,
   Landmark,
+  Home,
   ReceiptIndianRupee,
   FileBadge,
   CalendarClock,
@@ -36,7 +37,7 @@ interface SidebarItem {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   badge?: string | number;
-  badgeTone?: 'rose' | 'amber' | 'blue';
+  badgeTone?: 'rose' | 'amber' | 'blue' | 'emerald';
 }
 
 export function Sidebar({
@@ -165,13 +166,22 @@ export function Sidebar({
 
   const erpModulesNav: SidebarItem[] = [
     {
+      key: 'housing',
+      title: 'Namuna 8 / 9 / 10 / A',
+      mrTitle: 'नमुना ८ / ९(क) / १० / अ',
+      href: '/admin/housing',
+      icon: Home,
+      badge: 'LIVE',
+      badgeTone: 'emerald',
+    },
+    {
       key: 'tax_collector',
       title: 'Property Tax & DCB',
       mrTitle: 'मालमत्ता कर व वसुली',
       href: '/admin/tax',
       icon: ReceiptIndianRupee,
-      badge: 'ERP',
-      badgeTone: 'blue',
+      badge: 'LIVE',
+      badgeTone: 'emerald',
     },
     {
       key: 'certificates',
@@ -179,8 +189,8 @@ export function Sidebar({
       mrTitle: 'डिजिटल दाखले',
       href: '/admin/certificates',
       icon: FileBadge,
-      badge: 'ERP',
-      badgeTone: 'blue',
+      badge: 'LIVE',
+      badgeTone: 'emerald',
     },
     {
       key: 'smart_governance',
@@ -188,8 +198,8 @@ export function Sidebar({
       mrTitle: 'ग्रामसभा व प्रशासन',
       href: '/admin/governance',
       icon: CalendarClock,
-      badge: 'ERP',
-      badgeTone: 'blue',
+      badge: 'LIVE',
+      badgeTone: 'emerald',
     },
   ];
 
@@ -274,12 +284,18 @@ export function Sidebar({
                     className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
                       item.badgeTone === 'rose'
                         ? 'bg-rose-500 text-white'
+                        : item.badgeTone === 'emerald'
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                         : isActive
                         ? 'bg-blue-500 text-white'
                         : 'bg-slate-800 text-blue-300 border border-slate-700'
                     }`}
                   >
-                    {item.badge === 'ERP' ? tr('ERP', 'ERP') : item.badge}
+                    {item.badge === 'ERP'
+                      ? tr('ERP', 'ERP')
+                      : item.badge === 'LIVE'
+                      ? tr('LIVE', 'सक्रिय')
+                      : item.badge}
                   </span>
                 )}
               </Link>

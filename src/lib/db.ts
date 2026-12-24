@@ -10,6 +10,10 @@ import {
   GalleryItemData,
   FacilityData,
   GrievanceData,
+  HousingPropertyData,
+  HousingDemandRecordData,
+  HousingRegisterLogData,
+  HousingNamunaAData,
 } from '@/types';
 import {
   Website,
@@ -23,6 +27,14 @@ import {
   Facility,
   Grievance,
   MediaAsset,
+  HousingProperty,
+  HousingDemandRecord,
+  HousingRegisterLog,
+  HousingNamunaA,
+  TaxRuleConfig,
+  CitizenCertificate,
+  GramSabhaMeeting,
+  CitizenHousehold,
 } from '@/models';
 import {
   SEED_WEBSITES,
@@ -79,7 +91,9 @@ function siteCodeFilter(siteCode: string): RegExp {
   return new RegExp(`^${escapeRegex(siteCode.trim())}$`, 'i');
 }
 
-function serializeDoc<T>(doc: unknown): T {
+export { siteCodeFilter };
+
+export function serializeDoc<T>(doc: unknown): T {
   if (!doc) return doc as T;
   const maybeDoc = doc as { toObject?: () => Record<string, unknown> };
   const plain =
@@ -93,7 +107,7 @@ function serializeDoc<T>(doc: unknown): T {
   return plain as T;
 }
 
-function serializeDocs<T>(docs: unknown[]): T[] {
+export function serializeDocs<T>(docs: unknown[]): T[] {
   return docs.map((d) => serializeDoc<T>(d));
 }
 
@@ -225,7 +239,7 @@ export async function connectDB(): Promise<boolean> {
 /**
  * Require a live MongoDB connection. Never falls back to local or seed data.
  */
-async function requireDB(): Promise<void> {
+export async function requireDB(): Promise<void> {
   const connected = await connectDB();
   if (!connected) {
     throw new Error(
@@ -238,7 +252,7 @@ async function requireDB(): Promise<void> {
    SHARED MONGOOSE TENANT HELPERS
    ========================================================================= */
 
-async function mongoSaveTenantDoc<TDoc, TData extends { _id?: string; siteCode: string }>(
+export async function mongoSaveTenantDoc<TDoc, TData extends { _id?: string; siteCode: string }>(
   model: Model<TDoc>,
   data: TData
 ): Promise<TData> {
@@ -266,7 +280,7 @@ async function mongoSaveTenantDoc<TDoc, TData extends { _id?: string; siteCode: 
   return serializeDoc<TData>(created);
 }
 
-async function mongoDeleteTenantDoc<T>(
+export async function mongoDeleteTenantDoc<T>(
   model: Model<T>,
   id: string,
   siteCode?: string
@@ -340,6 +354,15 @@ export async function deleteWebsite(siteCode: string): Promise<boolean> {
       GalleryItem.deleteMany({ siteCode: filter }),
       Facility.deleteMany({ siteCode: filter }),
       Grievance.deleteMany({ siteCode: filter }),
+      MediaAsset.deleteMany({ siteCode: filter }),
+      HousingProperty.deleteMany({ siteCode: filter }),
+      HousingDemandRecord.deleteMany({ siteCode: filter }),
+      HousingRegisterLog.deleteMany({ siteCode: filter }),
+      HousingNamunaA.deleteMany({ siteCode: filter }),
+      TaxRuleConfig.deleteMany({ siteCode: filter }),
+      CitizenCertificate.deleteMany({ siteCode: filter }),
+      GramSabhaMeeting.deleteMany({ siteCode: filter }),
+      CitizenHousehold.deleteMany({ siteCode: filter }),
     ]);
     return true;
   }
@@ -678,6 +701,276 @@ export async function getMediaAssetById(id: string): Promise<StoredMediaAsset | 
     data: buf,
     uploadedBy: doc.uploadedBy,
   };
+}
+
+// 11b. HOUSING MODULE (Namuna 8, Namuna 9 & Namuna 10)
+function normalizePropertyGeometry(data: HousingPropertyData): HousingPropertyData {
+  const lengthFt = Math.max(0, Number(data.lengthFt) || 0);
+  const widthFt = Math.max(0, Number(data.widthFt) || 0);
+  const computedSqFt = lengthFt > 0 && widthFt > 0 ? Number((lengthFt * widthFt).toFixed(2)) : 0;
+  const totalAreaSqFt = Math.max(0, Number(data.totalAreaSqFt) || computedSqFt);
+  const totalAreaSqM =
+    Number(data.totalAreaSqM) > 0
+      ? Number(Number(data.totalAreaSqM).toFixed(2))
+      : Number((totalAreaSqFt * 0.092903).toFixed(2));
+  const builtUpSqFt = Math.max(0, Number(data.builtUpSqFt) || 0);
+  const floors = Math.max(0, Number(data.floors) || 1);
+
+  return {
+    ...data,
+    propertyNumber: data.propertyNumber.trim(),
+    wardNumber: data.wardNumber.trim(),
+    surveyOrGatNo: (data.surveyOrGatNo || '').trim(),
+    lengthFt,
+    widthFt,
+    totalAreaSqFt,
+    totalAreaSqM,
+    builtUpSqFt,
+    floors,
+  };
+}
+
+export async function getHousingProperties(siteCode: string): Promise<HousingPropertyData[]> {
+  await requireDB();
+  const docs = await HousingProperty.find({ siteCode: siteCodeFilter(siteCode) })
+    .sort({ wardNumber: 1, propertyNumber: 1 })
+    .lean();
+  return serializeDocs<HousingPropertyData>(docs);
+}
+
+export async function saveHousingProperty(
+  data: HousingPropertyData
+): Promise<HousingPropertyData> {
+  await requireDB();
+  const normalized = normalizePropertyGeometry(data);
+  const saved = await mongoSaveTenantDoc(HousingProperty, normalized);
+
+  if (saved._id) {
+    await Promise.all([
+      HousingDemandRecord.updateMany(
+        { siteCode: siteCodeFilter(saved.siteCode), propertyId: saved._id },
+        {
+          $set: {
+            propertyNumber: saved.propertyNumber,
+            wardNumber: saved.wardNumber,
+          },
+        }
+      ),
+      HousingRegisterLog.updateMany(
+        { siteCode: siteCodeFilter(saved.siteCode), propertyId: saved._id },
+        {
+          $set: {
+            propertyNumber: saved.propertyNumber,
+            wardNumber: saved.wardNumber,
+          },
+        }
+      ),
+      HousingNamunaA.updateMany(
+        { siteCode: siteCodeFilter(saved.siteCode), propertyId: saved._id },
+        {
+          $set: {
+            propertyNumber: saved.propertyNumber,
+            wardNumber: saved.wardNumber,
+          },
+        }
+      ),
+    ]);
+  }
+
+  return saved;
+}
+
+export async function deleteHousingProperty(id: string, siteCode?: string): Promise<boolean> {
+  await requireDB();
+  const deleted = await mongoDeleteTenantDoc(HousingProperty, id, siteCode);
+  if (deleted) {
+    const scope = siteCode ? { siteCode: siteCodeFilter(siteCode), propertyId: id } : { propertyId: id };
+    await Promise.all([
+      HousingDemandRecord.deleteMany(scope),
+      HousingRegisterLog.deleteMany(scope),
+      HousingNamunaA.deleteMany(scope),
+    ]);
+  }
+  return deleted;
+}
+
+async function resolveParentPropertyForTenant(
+  siteCode: string,
+  propertyId?: string,
+  propertyNumber?: string
+): Promise<HousingPropertyData> {
+  const filter: Record<string, unknown> = { siteCode: siteCodeFilter(siteCode) };
+  let doc: unknown = null;
+
+  if (propertyId && mongoose.isValidObjectId(propertyId)) {
+    doc = await HousingProperty.findOne({ ...filter, _id: propertyId }).lean();
+  }
+  if (!doc && propertyNumber?.trim()) {
+    doc = await HousingProperty.findOne({
+      ...filter,
+      propertyNumber: propertyNumber.trim(),
+    }).lean();
+  }
+  if (!doc) {
+    throw new Error('Linked Namuna 8 property was not found for this Gram Panchayat.');
+  }
+  return serializeDoc<HousingPropertyData>(doc);
+}
+
+export async function getHousingDemands(
+  siteCode: string,
+  financialYear?: string
+): Promise<HousingDemandRecordData[]> {
+  await requireDB();
+  const query: Record<string, unknown> = { siteCode: siteCodeFilter(siteCode) };
+  if (financialYear?.trim()) {
+    query.financialYear = financialYear.trim();
+  }
+  const docs = await HousingDemandRecord.find(query)
+    .sort({ financialYear: -1, registerSerialNo: 1, propertyNumber: 1 })
+    .lean();
+  return serializeDocs<HousingDemandRecordData>(docs);
+}
+
+export async function saveHousingDemand(
+  data: HousingDemandRecordData
+): Promise<HousingDemandRecordData> {
+  await requireDB();
+  const parent = await resolveParentPropertyForTenant(
+    data.siteCode,
+    data.propertyId,
+    data.propertyNumber
+  );
+
+  let registerSerialNo = (data.registerSerialNo || '').trim();
+  if (!registerSerialNo) {
+    const count = await HousingDemandRecord.countDocuments({
+      siteCode: siteCodeFilter(data.siteCode),
+      financialYear: data.financialYear,
+    });
+    const yearPrefix = (data.financialYear || '2026').slice(0, 4);
+    registerSerialNo = `N9-${yearPrefix}-${String(count + 1).padStart(4, '0')}`;
+  }
+
+  return mongoSaveTenantDoc(HousingDemandRecord, {
+    ...data,
+    propertyId: String(parent._id),
+    propertyNumber: parent.propertyNumber,
+    wardNumber: parent.wardNumber,
+    registerSerialNo,
+    familyMembersCount: Math.max(1, Number(data.familyMembersCount) || 1),
+    householdHead:
+      data.householdHead?.en || data.householdHead?.mr
+        ? data.householdHead
+        : parent.ownerName,
+    taxDeferred: true,
+  });
+}
+
+export async function deleteHousingDemand(id: string, siteCode?: string): Promise<boolean> {
+  await requireDB();
+  return mongoDeleteTenantDoc(HousingDemandRecord, id, siteCode);
+}
+
+export async function getHousingLogs(siteCode: string): Promise<HousingRegisterLogData[]> {
+  await requireDB();
+  const docs = await HousingRegisterLog.find({ siteCode: siteCodeFilter(siteCode) })
+    .sort({ entryDate: -1, createdAt: -1 })
+    .lean();
+  return serializeDocs<HousingRegisterLogData>(docs);
+}
+
+export async function saveHousingLog(
+  data: HousingRegisterLogData
+): Promise<HousingRegisterLogData> {
+  await requireDB();
+  const parent = await resolveParentPropertyForTenant(
+    data.siteCode,
+    data.propertyId,
+    data.propertyNumber
+  );
+
+  let entryNumber = (data.entryNumber || '').trim();
+  if (!entryNumber) {
+    const count = await HousingRegisterLog.countDocuments({
+      siteCode: siteCodeFilter(data.siteCode),
+    });
+    const yearPrefix = (data.entryDate || new Date().toISOString().slice(0, 10)).slice(0, 4);
+    entryNumber = `N10-${yearPrefix}-${String(count + 1).padStart(4, '0')}`;
+  }
+
+  return mongoSaveTenantDoc(HousingRegisterLog, {
+    ...data,
+    propertyId: String(parent._id),
+    propertyNumber: parent.propertyNumber,
+    wardNumber: parent.wardNumber,
+    entryNumber,
+    applicantName:
+      data.applicantName?.en || data.applicantName?.mr
+        ? data.applicantName
+        : parent.ownerName,
+  });
+}
+
+export async function deleteHousingLog(id: string, siteCode?: string): Promise<boolean> {
+  await requireDB();
+  return mongoDeleteTenantDoc(HousingRegisterLog, id, siteCode);
+}
+
+export async function getHousingNamunaAs(siteCode: string): Promise<HousingNamunaAData[]> {
+  await requireDB();
+  const docs = await HousingNamunaA.find({ siteCode: siteCodeFilter(siteCode) })
+    .sort({ noticeDate: -1, createdAt: -1 })
+    .lean();
+  return serializeDocs<HousingNamunaAData>(docs);
+}
+
+export async function saveHousingNamunaA(
+  data: HousingNamunaAData
+): Promise<HousingNamunaAData> {
+  await requireDB();
+  const parent = await resolveParentPropertyForTenant(
+    data.siteCode,
+    data.propertyId,
+    data.propertyNumber
+  );
+
+  let noticeNumber = (data.noticeNumber || '').trim();
+  if (!noticeNumber) {
+    const count = await HousingNamunaA.countDocuments({
+      siteCode: siteCodeFilter(data.siteCode),
+    });
+    noticeNumber = String(count + 1);
+  }
+
+  const demandAmount = Math.max(0, Number(data.demandAmount) || 0);
+  const noticeFeeRupees = Math.max(0, Number(data.noticeFeeRupees) || 0);
+  const noticeFeePaise = Math.max(0, Number(data.noticeFeePaise) || 0);
+  const computedTotal = Number(
+    (demandAmount + noticeFeeRupees + noticeFeePaise / 100).toFixed(2)
+  );
+
+  return mongoSaveTenantDoc(HousingNamunaA, {
+    ...data,
+    propertyId: String(parent._id),
+    propertyNumber: parent.propertyNumber,
+    wardNumber: parent.wardNumber,
+    noticeNumber,
+    demandAmount,
+    noticeFeeRupees,
+    noticeFeePaise,
+    totalPayable: Number(data.totalPayable) > 0 ? Number(data.totalPayable) : computedTotal,
+    dueDays: Math.max(1, Number(data.dueDays) || 30),
+    recipientName:
+      data.recipientName?.en || data.recipientName?.mr
+        ? data.recipientName
+        : parent.ownerName,
+  });
+}
+
+export async function deleteHousingNamunaA(id: string, siteCode?: string): Promise<boolean> {
+  await requireDB();
+  return mongoDeleteTenantDoc(HousingNamunaA, id, siteCode);
 }
 
 // 12. SUPER ADMIN GLOBAL MULTI-TENANT OVERVIEW

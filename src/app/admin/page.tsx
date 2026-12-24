@@ -23,6 +23,10 @@ import {
   Clock,
   SlidersHorizontal,
   UserCog,
+  Home,
+  ReceiptIndianRupee,
+  FileBadge,
+  CalendarClock,
 } from 'lucide-react';
 
 export default function AdminDashboardPage() {
@@ -62,6 +66,11 @@ function TenantWorkspaceDashboard() {
     grievances: 0,
     pendingGrievances: 0,
     resolvedGrievances: 0,
+    housingProperties: 0,
+    taxCollected: 0,
+    taxDemand: 0,
+    certificatesCount: 0,
+    meetingsCount: 0,
   });
 
   const fetchDashboardData = useCallback(async () => {
@@ -74,7 +83,7 @@ function TenantWorkspaceDashboard() {
         return res.ok ? res.json() : null;
       };
 
-      const [not, off, sch, srv, gal, fac, grv] = await Promise.all([
+      const [not, off, sch, srv, gal, fac, grv, hsg, tax, cert, gov] = await Promise.all([
         safeFetch(hasModule('notices'), `/api/notices?siteCode=${selectedSiteCode}`),
         safeFetch(hasModule('officials'), `/api/officials?siteCode=${selectedSiteCode}`),
         safeFetch(hasModule('schemes'), `/api/schemes?siteCode=${selectedSiteCode}`),
@@ -82,6 +91,10 @@ function TenantWorkspaceDashboard() {
         safeFetch(hasModule('gallery'), `/api/gallery?siteCode=${selectedSiteCode}`),
         safeFetch(hasModule('facilities'), `/api/facilities?siteCode=${selectedSiteCode}`),
         safeFetch(hasModule('grievances'), `/api/grievances?siteCode=${selectedSiteCode}`),
+        safeFetch(hasModule('housing'), `/api/housing/properties?siteCode=${selectedSiteCode}`),
+        safeFetch(hasModule('tax_collector'), `/api/tax/dcb?siteCode=${selectedSiteCode}`),
+        safeFetch(hasModule('certificates'), `/api/certificates?siteCode=${selectedSiteCode}`),
+        safeFetch(hasModule('smart_governance'), `/api/governance/meetings?siteCode=${selectedSiteCode}`),
       ]);
 
       const noticesList: NoticeData[] = not?.notices || [];
@@ -102,6 +115,11 @@ function TenantWorkspaceDashboard() {
         grievances: grievancesList.length,
         pendingGrievances: grievancesList.filter((g) => g.status === 'pending').length,
         resolvedGrievances: grievancesList.filter((g) => g.status === 'resolved').length,
+        housingProperties: hsg?.properties?.length || 0,
+        taxCollected: tax?.totals?.totalCollected || 0,
+        taxDemand: tax?.totals?.totalDemand || 0,
+        certificatesCount: cert?.certificates?.length || 0,
+        meetingsCount: gov?.meetings?.length || 0,
       });
     } catch (err) {
       console.error('Error fetching dashboard stats:', err);
@@ -208,6 +226,46 @@ function TenantWorkspaceDashboard() {
       href: '/admin/grievances',
     },
     {
+      moduleKey: 'housing',
+      label: tr('HOUSING (NAMUNA 8/9/10/A)', 'घरकुल व नमुना ८/९/१०/अ'),
+      value: counts.housingProperties,
+      subtitle: tr('Namuna 8, 9(Ka), 10 & A Registers', 'नमुना ८, ९(क), १० व अ नोंदवह्या'),
+      icon: Home,
+      iconBg: 'bg-sky-50 text-sky-600',
+      borderClass: 'border-sky-200',
+      href: '/admin/housing',
+    },
+    {
+      moduleKey: 'tax_collector',
+      label: tr('TAX COLLECTION (DCB)', 'मालमत्ता कर वसुली (DCB)'),
+      value: `₹${counts.taxCollected}`,
+      subtitle: `${tr('Total Demand', 'एकूण मागणी')}: ₹${counts.taxDemand}`,
+      icon: ReceiptIndianRupee,
+      iconBg: 'bg-emerald-50 text-emerald-600',
+      borderClass: 'border-emerald-200',
+      href: '/admin/tax',
+    },
+    {
+      moduleKey: 'certificates',
+      label: tr('DIGITAL CERTIFICATES', 'डिजिटल दाखले'),
+      value: counts.certificatesCount,
+      subtitle: tr('Residence, Income & NOCs', 'रहिवासी, उत्पन्न व ना-हरकत'),
+      icon: FileBadge,
+      iconBg: 'bg-purple-50 text-purple-600',
+      borderClass: 'border-purple-200',
+      href: '/admin/certificates',
+    },
+    {
+      moduleKey: 'smart_governance',
+      label: tr('GRAM SABHA MEETINGS', 'ग्रामसभा व ठराव'),
+      value: counts.meetingsCount,
+      subtitle: tr('Sabha & Eligibility Engine', 'ग्रामसभा व पात्रता प्रणाली'),
+      icon: CalendarClock,
+      iconBg: 'bg-indigo-50 text-indigo-600',
+      borderClass: 'border-indigo-200',
+      href: '/admin/governance',
+    },
+    {
       label: isSuperAdmin
         ? tr('MANAGED GP PORTALS', 'व्यवस्थापित ग्रामपंचायती')
         : tr('ASSIGNED MODULES', 'नियुक्त विभाग'),
@@ -251,6 +309,34 @@ function TenantWorkspaceDashboard() {
       href: '/admin/schemes',
       icon: Award,
       tone: 'text-emerald-600 bg-emerald-50',
+    },
+    {
+      moduleKey: 'housing',
+      label: tr('Namuna 8/9/10/A', 'नमुना ८/९(क)/१०/अ'),
+      href: '/admin/housing',
+      icon: Home,
+      tone: 'text-sky-600 bg-sky-50',
+    },
+    {
+      moduleKey: 'tax_collector',
+      label: tr('Tax & DCB Counter', 'कर वसुली (DCB)'),
+      href: '/admin/tax',
+      icon: ReceiptIndianRupee,
+      tone: 'text-emerald-600 bg-emerald-50',
+    },
+    {
+      moduleKey: 'certificates',
+      label: tr('Digital Certificates', 'डिजिटल दाखले'),
+      href: '/admin/certificates',
+      icon: FileBadge,
+      tone: 'text-purple-600 bg-purple-50',
+    },
+    {
+      moduleKey: 'smart_governance',
+      label: tr('Gram Sabha & Schemes', 'ग्रामसभा व पात्रता'),
+      href: '/admin/governance',
+      icon: CalendarClock,
+      tone: 'text-indigo-600 bg-indigo-50',
     },
     {
       moduleKey: 'grievances',
